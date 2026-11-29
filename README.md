@@ -7,7 +7,8 @@ Repositorio del equipo para el **Challenge integrador** de *Desarrollo de Aplica
 | Prueba | Puntaje |
 | --- | --- |
 | Sin modelo (oráculo), 150 casos | +129 de 135 |
-| Qwen 2.5 7B en Colab T4, 150 casos | **+82 de 135** (108 correctas, 0 errores de formato, ~7,5 s por caso) |
+| Qwen 2.5 7B en Colab T4, 150 casos — agente v1 (23/11) | +82 de 135 (108 correctas, ~7,5 s por caso) |
+| Qwen 2.5 7B en Colab T4, 150 casos — v1 + reglas del prompt (29/11) | **+95 de 135** (115 correctas, 0 errores de formato, 0 tiempos agotados, ~10,4 s por caso) |
 
 Detalle de los errores y mejoras propuestas: [`RESULTADOS_PRUEBA.md`](RESULTADOS_PRUEBA.md). Cómo está armado y cómo correrlo: [`EQUIPO.md`](EQUIPO.md).
 

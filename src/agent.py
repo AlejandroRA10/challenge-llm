@@ -8,7 +8,7 @@ Flujo de `solve(case_input)`:
   3. Guardrail: cada número de la expresión tiene que existir en la tabla o en las notas.
      Si no, se le devuelve el error al LLM UNA vez para que corrija o se abstenga.
   3b. Auditor (LLM-as-judge, Clase 4): una segunda llamada revisa fila, año, cantidad de
-     operandos, orden de la resta y fórmula; confirma, corrige o se abstiene. AUDITOR=0 lo apaga.
+     operandos, orden de la resta y fórmula; confirma, corrige o se abstiene. Apagado por defecto; AUDITOR=1 lo prende.
   4. safe_calculate hace la cuenta (el LLM nunca calcula).
   5. Se arma y valida el CaseOutput. Ante cualquier duda o error: ABSTAIN (0 puntos, nunca -1).
 """
@@ -47,7 +47,9 @@ except ImportError:  # ejecución como script dentro de src/
     )
 
 TIME_BUDGET_S = 75  # el evaluador corta a los 90 s por caso
-AUDITOR_ENABLED = os.getenv("AUDITOR", "1") != "0"  # AUDITOR=0 lo apaga para comparar
+# Medido el 29/11 con Qwen 7B en 150 casos: sin auditor +95 (10,4 s/caso); con el auditor
+# original +76 (23 s/caso). El auditor queda APAGADO por defecto; AUDITOR=1 lo prende para probarlo.
+AUDITOR_ENABLED = os.getenv("AUDITOR", "0") == "1"
 
 SYSTEM_PROMPT = """You are a meticulous financial analyst answering a question about a 10-K style table and its notes.
 You NEVER do arithmetic yourself: you write an arithmetic expression that a calculator will execute.
