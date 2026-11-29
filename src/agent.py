@@ -199,6 +199,12 @@ def _abstain(case: CaseInput, run: _Run, reason: str) -> CaseOutput:
     )
 
 
+def _count_numbers(expression: str) -> int:
+    """Cantidad de números DISTINTOS en la expresión (sin contar el 100 de un porcentaje)."""
+    nums = re.findall(r"\d+(?:\.\d+)?", clean_expression(expression))
+    return len({float(n) for n in nums if float(n) != 100})
+
+
 def _audit(case: CaseInput, run: _Run, table_view: str, notes_view: str, scale_hint: str | None,
            answer: dict[str, Any], expression: str) -> tuple[str, str | None]:
     """Devuelve (expresión final, motivo de abstención o None).
@@ -229,6 +235,21 @@ def _audit(case: CaseInput, run: _Run, table_view: str, notes_view: str, scale_h
     if not new_expr or clean_expression(new_expr) == clean_expression(expression):
         run.step("auditor", {"expression": expression}, f"OK: {review.get('reason', '')}")
         return expression, None
+
+    # Medido el 29/11 (150 casos, Qwen 7B): el auditor a veces "corrige" devolviendo un solo
+    # operando o el resultado (ej. "3574 - 3497" -> "3574"). Eso rompió 8 respuestas. Regla dura:
+    # la corrección tiene que seguir siendo una fórmula y no puede tener menos números distintos.
+    n_old, n_new = _count_numbers(expression), _count_numbers(new_expr)
+    if n_new < 2 or n_new < n_old:
+        run.step("auditor", {"expression": expression, "propuesta": new_expr},
+                 f"corrección descartada (tiene {n_new} número(s), la original {n_old})")
+        return expression, None
+    try:
+        if abs(safe_calculate(new_expr) - safe_calculate(expression)) < 1e-9:
+            run.step("auditor", {"expression": expression}, "OK: misma cuenta")
+            return expression, None
+    except ValueError:
+        pass
 
     grounded, missing = verify_operands_grounded_in_evidence(new_expr, case.table, case.paragraphs)
     if not grounded:
