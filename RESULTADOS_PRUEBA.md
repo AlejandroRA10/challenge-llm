@@ -64,5 +64,17 @@ Latencia: promedio 8,4 s, mediana 8,3 s, máximo 14,2 s (límite del evaluador: 
 | Inventa en caso sin respuesta | 121, 134 (falta la fila; usa números de otra) | 2 × −1 | Parte 2 (abstenerse si falta el rubro) |
 | Abstención de más | 054, 109 (la tabla no muestra el año pedido de forma literal; la regla de años se abstiene) | 2 × 0 | Aceptado: la regla evita más −1 de los que cuesta |
 
-## Auditor
-El auditor original devolvió en 8 casos un solo operando en vez de la fórmula (ej. `3574 - 3497` → `3574`). Se agregó un control que descarta esas correcciones (commit `1b32402`), pero esa versión **todavía no está medida** con el modelo. Queda apagado por defecto; `AUDITOR=1` lo prende.
+## Auditor arreglado — medido (commit `dfdabec`, `AUDITOR=1`)
+
+| Versión | Puntaje neto | Correctas | Valor equivocado | Abstenciones de más | s por caso | Llamadas al LLM |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Sin auditor (`b8303c1`) | **+95** | **115** | 17 | 2 | **8,4** | 151 |
+| Con auditor arreglado | +90 | 112 | 19 | 3 | 22,3 (máx. 48,9) | 286 |
+
+Qué hizo el auditor en los 150 casos: confirmó 86 fórmulas, en 29 no respondió en formato válido (se mantuvo la original), descartamos 17 correcciones suyas por el control nuevo (tenían menos números que la original), aceptamos 1 corrección, y pidió abstenerse en 2 (1 aplicada, porque marcó que faltaba el rubro; la otra no).
+
+Caso por caso contra la versión sin auditor (solo cambian 4 de 150):
+- **dev_047**: el auditor detectó que la fórmula era inválida (`318928 - 318928`) y se abstuvo. Pasa de −1 a 0. Es el único aporte del auditor.
+- **dev_043, dev_060, dev_065**: pasan de correctos a equivocados, pero **no por el auditor** (en los tres dijo "OK" o se descartó su cambio). La **primera respuesta del modelo** salió distinta que en la corrida sin auditor. Qwen en la GPU no da exactamente la misma respuesta en todas las corridas, aun con temperatura 0. Las dos corridas sin auditor dieron +95 las dos veces.
+
+**Decisión:** el auditor queda **apagado** (`AUDITOR=0`, valor por defecto). Medido, aporta 1 caso (+1 punto) y cuesta 2,7 veces el tiempo por caso; no supera a la versión sin auditor. Resultados completos: `casos150_auditor1.json` en el Drive del grupo.

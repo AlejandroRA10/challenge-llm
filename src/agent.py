@@ -47,8 +47,8 @@ except ImportError:  # ejecución como script dentro de src/
     )
 
 TIME_BUDGET_S = 75  # el evaluador corta a los 90 s por caso
-# Medido el 29/11 con Qwen 7B en 150 casos: sin auditor +95 (10,4 s/caso); con el auditor
-# original +76 (23 s/caso). El auditor queda APAGADO por defecto; AUDITOR=1 lo prende para probarlo.
+# Medido el 29/11 con Qwen 7B en 150 casos: sin auditor +95 (8,4 s/caso); auditor original +76;
+# auditor arreglado +90 (22,3 s/caso). El auditor queda APAGADO por defecto; AUDITOR=1 lo prende.
 AUDITOR_ENABLED = os.getenv("AUDITOR", "0") == "1"
 
 SYSTEM_PROMPT = """You are a meticulous financial analyst answering a question about a 10-K style table and its notes.
