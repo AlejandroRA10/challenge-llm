@@ -36,14 +36,33 @@ La primera prueba con 50 casos (uno de cada tres) había dado +34 de 47. Los 150
 
 # Parte 1 — reglas del prompt y auditor (29/11/2026)
 
-Mismo modelo y mismo Colab T4, los 150 casos con el evaluador oficial.
+Mismo modelo (Qwen 2.5 7B Q4_K_M, llama-cpp 0.3.37) en Colab T4, los 150 casos con el evaluador oficial.
 
-| Versión | Puntaje neto | Correctas | Valor equivocado | Inventadas | Abstenciones de más | s por caso |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| v1 (23/11) | +82 | 108 | 23 | 2 | 3 | 7,5 |
-| v1 + reglas del prompt (`AUDITOR=0`) | **+95** | **115** | 20 | 2 | 2 | 10,4 |
-| v1 + reglas + auditor original (`AUDITOR=1`) | +76 | 105 | 26 | 2 | 3 | 23,0 |
+| Versión | Puntaje neto | Correctas | Valor equivocado | Escala | Inventadas | Abstenciones de más | s por caso |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| v1 (23/11) | +82 | 108 | 23 | 1 | 2 | 3 | 7,5 |
+| v1 + reglas + auditor original (`AUDITOR=1`) | +76 | 105 | 26 | 1 | 2 | 3 | 23,0 |
+| **v1 + reglas del prompt, commit `b8303c1` (auditor apagado)** | **+95** | **115** | 17 | 1 | 2 | 2 | **8,4** |
 
-**Reglas del prompt:** suben 13 puntos con poco costo de tiempo. Quedan activadas.
+La fila de `b8303c1` se corrió **dos veces** con el mismo resultado (+95). La segunda corrida guardó cada caso:
+[`resultados/casos150_b8303c1.csv`](resultados/casos150_b8303c1.csv) (los 150, con pregunta, fórmula correcta, fórmula nuestra, puntos, causa y tiempo).
+Latencia: promedio 8,4 s, mediana 8,3 s, máximo 14,2 s (límite del evaluador: 90 s). 151 llamadas al LLM, 281.807 tokens. 0 errores de formato, 0 tiempos agotados.
 
-**Auditor (segunda llamada al LLM):** empeoró. En 8 casos devolvió un solo operando en vez de la fórmula (ej. `3574 - 3497` → `3574`). Se agregó un control que descarta esas correcciones (commit "el auditor no puede reemplazar la fórmula por un solo número"), pero esa versión **todavía no se pudo medir**: Colab cortó la GPU por límite de uso. Por eso el auditor queda **apagado por defecto**; con `AUDITOR=1` se prende para medirlo.
+## Contra la base del 23/11, caso por caso
+- **Arreglados (12):** dev_007, 015, 024, 036, 038, 039, 053, 065, 074, 106, 111, 128. Sobre todo proporción/porcentaje y sumas por rango de años, que son las reglas nuevas del prompt.
+- **Empeoraron (5):** dev_019, 056 (año equivocado), 094, 138 (resta invertida), 105 ("porcentaje de" calculado como variación).
+- **Iguales (133).** Cuenta: 11 casos pasan de −1 a +1 (+22), dev_007 pasa de 0 a +1 (+1) y 5 pasan de +1 a −1 (−10): +82 + 13 = **+95**.
+
+## Los 22 casos que no suman (todos)
+| Causa | Casos | Puntos perdidos | Quién lo ataca |
+| :--- | :--- | :--- | :--- |
+| Celda o año equivocado | 019, 021, 026, 047, 056, 112, 114 | 7 × −1 | Parte 1 (prompt) / Parte 2 (control) |
+| Orden de la resta | 094, 138, 088 (además suma incompleta) | 3 × −1 | Parte 1 |
+| Tipo de fórmula | 050 (% de una tasa → resta), 105 ("porcentaje de" → a/b×100), 077 ("average increase" = promedio de los dos valores), 040 (% con suma de dos filas) | 4 × −1 | Parte 1 |
+| Suma incompleta | 041 (faltó 798), 090 ("within 5 years" con 4 plazos, usó 3) | 2 × −1 | Parte 2 (un número por año/plazo) |
+| Escala | 093 (fórmula bien, escala million en vez de thousand), 091 (ruido del dataset) | 2 × −1 | Parte 2 (`detect_scale_hint`) |
+| Inventa en caso sin respuesta | 121, 134 (falta la fila; usa números de otra) | 2 × −1 | Parte 2 (abstenerse si falta el rubro) |
+| Abstención de más | 054, 109 (la tabla no muestra el año pedido de forma literal; la regla de años se abstiene) | 2 × 0 | Aceptado: la regla evita más −1 de los que cuesta |
+
+## Auditor
+El auditor original devolvió en 8 casos un solo operando en vez de la fórmula (ej. `3574 - 3497` → `3574`). Se agregó un control que descarta esas correcciones (commit `1b32402`), pero esa versión **todavía no está medida** con el modelo. Queda apagado por defecto; `AUDITOR=1` lo prende.
