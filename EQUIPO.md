@@ -7,7 +7,7 @@ Primera versión del agente (nivel 1 con guardrails). Va sobre el Starter Kit of
 
 | Archivo | Qué hace |
 | :--- | :--- |
-| `src/tools.py` | Las herramientas deterministas: calculadora segura (`safe_calculate`), vista alineada de la tabla (`inspect_table`), búsqueda en notas (`search_notes`), detección de escala (`detect_scale_hint`), verificación de que los números existan en la evidencia (`verify_operands_grounded_in_evidence`) y la regla de años faltantes (`missing_question_years`). |
+| `src/tools.py` | Las herramientas deterministas: calculadora segura (`safe_calculate`), vista alineada de la tabla (`inspect_table`), búsqueda en notas (`search_notes`), detección de escala (`detect_scale_hint`), verificación de que los números existan en la evidencia (`verify_operands_grounded_in_evidence`) la regla de años faltantes (`missing_question_years`) y los controles de la fórmula del modelo (`review_answer`, Parte 2: columna del año pedido, filas enumeradas, agregados con un solo número). |
 | `src/llm.py` | Conexión con el modelo. Elige solo según variables de entorno: modelo local en Colab (`LOCAL_MODEL_PATH` + `RUNTIME_ENV=colab`) o una API vía LiteLLM (`DEFAULT_MODEL` + la clave en `.env`). |
 | `src/agent.py` | La lógica: arma la evidencia con las herramientas, le pide al modelo **solo la fórmula** (nunca la cuenta), verifica los números, calcula y devuelve la respuesta. Ante cualquier duda o error, se abstiene. |
 | `src/server.py` | Igual que el original, pero `/solve` llama al agente. |

@@ -78,3 +78,38 @@ Caso por caso contra la versión sin auditor (solo cambian 4 de 150):
 - **dev_043, dev_060, dev_065**: pasan de correctos a equivocados, pero **no por el auditor** (en los tres dijo "OK" o se descartó su cambio). La **primera respuesta del modelo** salió distinta que en la corrida sin auditor. Qwen en la GPU no da exactamente la misma respuesta en todas las corridas, aun con temperatura 0. Las dos corridas sin auditor dieron +95 las dos veces.
 
 **Decisión:** el auditor queda **apagado** (`AUDITOR=0`, valor por defecto). Medido, aporta 1 caso (+1 punto) y cuesta 2,7 veces el tiempo por caso; no supera a la versión sin auditor. Resultados completos: `casos150_auditor1.json` en el Drive del grupo.
+
+---
+
+# Parte 2 — controles de código (29/11/2026)
+
+Todo en `src/tools.py` (`review_answer` + escala) y un gancho en `src/agent.py` (paso 3c). Si un control marca
+la fórmula, el agente le explica el problema al modelo **una vez**; si sigue mal, se abstiene (0 en vez de −1).
+
+**Cómo se midió, sin GPU:** `scripts/test_offline.py --replay resultados/casos150_b8303c1.csv` repite la fórmula
+exacta que dio Qwen en cada uno de los 150 casos (la corrida `b8303c1`). Sin controles reproduce el **+95**
+de Colab, así que la medición es fiel. En el reintento el "modelo" repite la misma fórmula: el resultado es un
+**piso**, con Qwen real el reintento puede convertir alguna abstención en acierto.
+
+| Versión | Oráculo (techo) | Qwen repetido (`--replay`) | `--naive` |
+| :--- | :--- | :--- | :--- |
+| Parte 1 (`3436873`) | +129 | +95 | +129 |
+| **Parte 1 + Parte 2** | **+131** | **+101** | **+131** |
+
+| Control | Qué exige | Casos que arregla | Marca respuestas correctas |
+| :--- | :--- | :--- | :--- |
+| `check_year_columns` | cada operando sale de la columna de un año que nombra la pregunta ("change between 2017 and 2019" → solo 2017 y 2019; "total … between 2017 and 2019" → los 3 años) | dev_019, dev_056 (−1 → 0) | 0 de 150 |
+| `check_listed_rows` | si la pregunta enumera una fila con "and" ("land and leasehold improvements"), esa fila aporta un número | dev_041 (−1 → 0) | 0 de 150 |
+| `check_single_number_aggregate` | "sum / average / total of all…" no se responde con un solo número | dev_134 (−1 → abstención correcta, 0) | 0 de 150 |
+| Escala (`_table_too_big_for_millions`) | si la única pista es "X million" en las notas pero la tabla, leída en millones, sería >50 veces ese monto, la tabla está en miles | dev_093 (−1 → +1) | escala correcta en 133 de 135 (antes 132) |
+
+**Probado y descartado** (marcaban más aciertos que errores): exigir cada fila cuyo nombre aparece en la
+pregunta (6 aciertos perdidos por 3 errores evitados) y abstenerse si una sigla de la pregunta (APAC, EBITDA)
+no está en la evidencia (0 errores evitados, 2 aciertos perdidos).
+
+**Quedan sin control de código** (son de lectura del modelo, Parte 1): fila equivocada con el año correcto
+(dev_026, 114, 112, 021), orden de la resta (094, 138, 088), tipo de fórmula (050, 105, 077, 040), dev_121
+(APAC: la sigla no está en la tabla pero sí en las notas), dev_090 y dev_091 (ruido del dataset).
+
+**Riesgo:** los controles se ajustaron con estos 150 casos. Se diseñaron para no marcar ninguna fórmula
+correcta, pero la calibración (30 casos ocultos) es la prueba real.

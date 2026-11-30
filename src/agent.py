@@ -29,6 +29,7 @@ try:
         detect_scale_hint,
         inspect_table,
         missing_question_years,
+        review_answer,
         safe_calculate,
         search_notes,
         verify_operands_grounded_in_evidence,
@@ -41,6 +42,7 @@ except ImportError:  # ejecución como script dentro de src/
         detect_scale_hint,
         inspect_table,
         missing_question_years,
+        review_answer,
         safe_calculate,
         search_notes,
         verify_operands_grounded_in_evidence,
@@ -331,6 +333,32 @@ def solve(case: CaseInput) -> CaseOutput:
         expression, audit_abstain = _audit(case, run, table_view, notes_view, scale_hint, answer, expression)
         if audit_abstain:
             return _abstain(case, run, audit_abstain)
+
+    # 3c. Controles de código (Parte 2, src/tools.review_answer): columna del año pedido, filas
+    #     enumeradas en la pregunta y agregados con un solo número. Un reintento; si sigue mal, ABSTAIN.
+    problems = review_answer(case.question, expression, case.table, case.paragraphs)
+    run.step("review_answer", {"expression": expression}, "OK" if not problems else f"PROBLEMAS: {problems}")
+    if problems and time.monotonic() - start < TIME_BUDGET_S / 2:
+        messages += [
+            {"role": "assistant", "content": json.dumps(answer, ensure_ascii=False)},
+            {"role": "user", "content": (
+                "Your expression has these problems: " + "; ".join(problems) + ". Fix the expression using "
+                "only literal numbers from the evidence, or answer ABSTAIN. Return the JSON again.")},
+        ]
+        try:
+            answer = run.ask(messages)
+        except Exception as exc:
+            return _abstain(case, run, f"error del LLM al corregir ({type(exc).__name__}).")
+        if str(answer.get("verdict", "")).upper() != "SOLVED" or not answer.get("expression"):
+            return _abstain(case, run, str(answer.get("reason") or "el modelo se abstuvo al corregir."))
+        expression = str(answer["expression"])
+        grounded, missing = verify_operands_grounded_in_evidence(expression, case.table, case.paragraphs)
+        problems = review_answer(case.question, expression, case.table, case.paragraphs)
+        if not grounded:
+            problems.append(f"operandos sin respaldo: {missing}")
+        run.step("review_answer", {"expression": expression}, "OK" if not problems else f"PROBLEMAS: {problems}")
+    if problems:
+        return _abstain(case, run, f"la fórmula no pasa los controles de código: {'; '.join(problems)}"[:900])
 
     # 4. Cálculo determinista -----------------------------------------------------------------
     try:

@@ -10,6 +10,9 @@ regla de abstención por años faltantes:
   - detect_scale_hint                     -> escala probable de la respuesta
   - verify_operands_grounded_in_evidence  -> chequea que cada número de la fórmula exista en la evidencia
   - missing_question_years                -> años que pide la pregunta y no aparecen en la tabla
+  - review_answer                         -> controles de la fórmula del modelo (Parte 2): columna del
+                                             año pedido, filas enumeradas en la pregunta y agregados
+                                             respondidos con un solo número
 
 Ninguna llama al LLM: son código puro, rápido y reproducible.
 """
@@ -257,6 +260,20 @@ def _thousands_by_cross_reference(table: list[list[str]], notes_text: str) -> bo
     return hits >= 1
 
 
+def _table_too_big_for_millions(table: list[list[str]], notes_text: str) -> bool:
+    """Parte 2 (dev_093). La tabla no declara escala y la única pista son montos 'X million' de las
+    notas. Si la tabla estuviera en millones, su celda más grande sería más de 50 veces el monto
+    más grande que citan las notas, lo que no es coherente: la tabla está en miles."""
+    mentions = [float(m) for m in re.findall(r"(\d+(?:\.\d+)?)\s*million", notes_text, re.I)]
+    if not mentions or re.search(r"billion", notes_text, re.I):
+        return False
+    table_vals = [abs(v) for r in table[1:] for c in r[1:]
+                  if (v := parse_number(c)) is not None and not _is_year_like(str(c))]
+    if not table_vals:
+        return False
+    return max(table_vals) >= 1000 and max(table_vals) > 50 * max(mentions)
+
+
 def detect_scale_hint(table: list[list[str]], paragraphs: Iterable[Any], question: str) -> str | None:
     """Escala probable de la respuesta: 'percent', 'thousand', 'million', 'billion' o None."""
     q = question or ""
@@ -275,12 +292,16 @@ def detect_scale_hint(table: list[list[str]], paragraphs: Iterable[Any], questio
         return "thousand"
     for scale, pat in _SCALE_PATTERNS:
         if pat.search(notes_text):
+            if scale == "million" and _table_too_big_for_millions(table, notes_text):
+                return "thousand"
             return scale
     for scale in ("billion", "million", "thousand"):
         if re.search(scale, q + " " + header_text, re.I):
             return scale
     for scale in ("billion", "million", "thousand"):
         if re.search(scale, notes_text, re.I):
+            if scale == "million" and _table_too_big_for_millions(table, notes_text):
+                return "thousand"
             return scale
     return None
 
@@ -334,3 +355,135 @@ def missing_question_years(question: str, table: list[list[str]]) -> list[str]:
     q_years = set(_YEAR_RE.findall(question or ""))
     table_years = set(_YEAR_RE.findall(" ".join(" ".join(map(str, r)) for r in table)))
     return sorted(q_years - table_years)
+
+
+# --------------------------------------------------------------------------------------------
+# Parte 2: controles de la fórmula que propone el modelo (review_answer)
+# --------------------------------------------------------------------------------------------
+# Medidos sobre los 150 casos de dev_set.json con scripts/test_offline.py:
+#   - con la fórmula correcta (oráculo) no marcan ningún caso  -> no cuestan puntos;
+#   - con las fórmulas reales de Qwen (--replay) marcan 4 errores y ningún acierto.
+# Si un control marca la fórmula, el agente le pide al modelo que la corrija UNA vez y, si sigue
+# mal, se abstiene (0 puntos en lugar de -1).
+
+_AGG_Q = re.compile(r"\b(total|sum|average|mean|combined|cumulative|aggregate|overall)\b", re.I)
+_CHANGE_Q = re.compile(r"\b(change|increase|decrease|growth|grew|difference|declin\w*|variation)\b", re.I)
+_AVG_Q = re.compile(r"\b(average|mean)\b", re.I)
+_LIST_AGG_Q = re.compile(r"\b(sum|average|mean|combined)\b|\btotal\b.*\b(all|both)\b|\ball the\b", re.I)
+
+
+def _expression_operands(expression: str) -> list[float]:
+    """Números de la fórmula sin las constantes típicas (100, 2, 12...)."""
+    return [float(n) for n in re.findall(r"\d+(?:\.\d+)?", clean_expression(expression))
+            if float(n) not in FORMULA_CONSTANTS]
+
+
+def year_of_columns(table: list[list[str]]) -> list[set[str]]:
+    """Años de cada columna según el encabezado. Una columna sin año a la derecha de una con año
+    lo hereda si es una celda fusionada (ej. '2019' | '' con subcolumnas 'M' y '$M')."""
+    if not table:
+        return []
+    hc = _header_count(table)
+    names = column_names(table)
+    width = max(len(r) for r in table)
+    years = [set(_YEAR_RE.findall(names[j])) if j > 0 else set() for j in range(width)]
+
+    def top(j: int) -> list[str]:
+        return [str(table[i][j]).strip() if j < len(table[i]) else "" for i in range(min(hc, len(table)))]
+
+    for j in range(2, width):
+        if not years[j] and len(years[j - 1]) == 1:
+            if any(_YEAR_RE.search(t) for t in top(j - 1)) and not any(_YEAR_RE.search(t) for t in top(j)):
+                years[j] = set(years[j - 1])
+    return years
+
+
+def check_year_columns(question: str, expression: str, table: list[list[str]],
+                       paragraphs: Iterable[Any]) -> list[str]:
+    """Cada operando que sale de una columna de año tiene que salir de un año que pide la pregunta.
+    'change between 2017 and 2019' -> solo 2017 y 2019; 'total ... between 2017 and 2019' -> 2017-2019.
+    Ataca dev_019 y dev_056 (el modelo tomó la columna 2018)."""
+    q_years = sorted(set(_YEAR_RE.findall(question or "")))
+    col_years = year_of_columns(table)
+    if not q_years or not col_years or not set(q_years) <= set().union(*col_years):
+        return []
+    if len(q_years) == 1:
+        if _CHANGE_Q.search(question):
+            return []  # "change in 2019" compara contra el año anterior: no se controla
+        allowed = set(q_years)
+    else:
+        is_agg = bool(_AGG_Q.search(question)) and (not _CHANGE_Q.search(question) or bool(_AVG_Q.search(question)))
+        lo, hi = int(q_years[0]), int(q_years[-1])
+        allowed = {str(y) for y in range(lo, hi + 1)} if is_agg else set(q_years)
+
+    notes_nums = set()
+    for p in paragraphs:
+        notes_nums |= {abs(n) for n in numbers_in_text(p.text if hasattr(p, "text") else p["text"])}
+    hc = _header_count(table)
+    problems: list[str] = []
+    for v in dict.fromkeys(_expression_operands(expression)):
+        if v in notes_nums:
+            continue  # puede venir de las notas: no se puede decidir
+        cols = {j for r in table[hc:] for j, c in enumerate(r)
+                if j > 0 and (pv := parse_number(c)) is not None and abs(abs(pv) - v) < 1e-9}
+        ycols = [j for j in cols if col_years[j]]
+        if not ycols or len(ycols) < len(cols):
+            continue  # aparece en una columna sin año: ambiguo
+        if all(not (col_years[j] & allowed) for j in ycols):
+            found = sorted(set().union(*(col_years[j] for j in ycols)))
+            problems.append(f"{v:g} comes from the {'/'.join(found)} column, but the question asks about "
+                            f"{', '.join(sorted(allowed))}")
+    return problems
+
+
+def _label_tokens(label: str) -> set[str]:
+    return set(_tokens(re.sub(r"\(.*?\)", " ", label or "")))
+
+
+def check_listed_rows(question: str, expression: str, table: list[list[str]]) -> list[str]:
+    """Si la pregunta enumera una fila con 'and'/'plus' ('land and leasehold improvements'),
+    esa fila tiene que aportar un operando. Ataca dev_041 (sumó solo 'Land')."""
+    if not table:
+        return []
+    hc = _header_count(table)
+    nums = {abs(v) for v in _expression_operands(expression)} | {
+        abs(float(n)) for n in re.findall(r"\d+(?:\.\d+)?", clean_expression(expression))}
+    q_tokens = set(_tokens(question))
+    q_norm = " ".join(re.findall(r"[a-z0-9]+", (question or "").lower()))
+    rows = []
+    for r in table[hc:]:
+        label = str(r[0]).strip()
+        vals = {abs(v) for c in r[1:] if (v := parse_number(c)) is not None}
+        rows.append((label, _label_tokens(label), vals))
+    used = [t for _, t, v in rows if t and v & nums]
+    named = [(lab, t, v) for lab, t, v in rows if t and v and t <= q_tokens]
+    named_tokens = [t for _, t, _ in named]
+    problems: list[str] = []
+    for label, toks, vals in named:
+        if vals & nums or any(t == toks for t in used) or any(toks < t for t in used + named_tokens):
+            continue
+        core = " ".join(re.findall(r"[a-z0-9]+", re.sub(r"\(.*?\)", " ", label.lower())))
+        if core and re.search(rf"\b(?:and|plus) {re.escape(core)}\b|\b{re.escape(core)} (?:and|plus)\b", q_norm):
+            problems.append(f"the question lists the row '{label}' but no value of that row is used")
+    return problems
+
+
+def check_single_number_aggregate(question: str, expression: str) -> list[str]:
+    """'sum / average / total of all ...' necesita más de un número. Ataca dev_134 (respondió con
+    una sola celda porque faltaba el rubro: lo correcto era abstenerse)."""
+    if not _LIST_AGG_Q.search(question or ""):
+        return []
+    nums = {abs(float(n)) for n in re.findall(r"\d+(?:\.\d+)?", clean_expression(expression)) if float(n) != 100}
+    if len(nums) <= 1:
+        return ["the question asks for a sum/average of several items but the expression has a single number; "
+                "if the items are not in the evidence, answer ABSTAIN"]
+    return []
+
+
+def review_answer(question: str, expression: str, table: list[list[str]],
+                  paragraphs: Iterable[Any]) -> list[str]:
+    """Todos los controles de la Parte 2. Lista vacía = la fórmula pasa."""
+    paragraphs = list(paragraphs)
+    return (check_year_columns(question, expression, table, paragraphs)
+            + check_listed_rows(question, expression, table)
+            + check_single_number_aggregate(question, expression))
