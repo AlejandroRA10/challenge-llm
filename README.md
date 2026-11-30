@@ -6,9 +6,12 @@ Repositorio del equipo para el **Challenge integrador** de *Desarrollo de Aplica
 
 | Prueba | Puntaje |
 | --- | --- |
-| Sin modelo (oráculo), 150 casos | +129 de 135 |
+| Sin modelo (oráculo), 150 casos | **+131 de 135** (era +129; el techo subió con los controles de la parte 2) |
 | Qwen 2.5 7B en Colab T4, 150 casos — agente v1 (23/11) | +82 de 135 (108 correctas, ~7,5 s por caso) |
 | Qwen 2.5 7B en Colab T4, 150 casos — v1 + reglas del prompt (29/11) | **+95 de 135** (115 correctas, 0 errores de formato, 0 tiempos agotados, 8,4–10,4 s por caso en dos corridas). Auditor: medido, no mejora (+90), queda apagado |
+| Qwen 2.5 7B en Colab T4, 150 casos — partes 1 + 2 mergeadas (30/11) | **+101 de 135** |
+| **API Gemini 3.1 Flash Lite (Colab + túnel), 150 casos — partes 1 + 2** | **+115 de 135** (85%; 128 casos en la 1ª corrida y los 22 restantes en una 2ª, porque el server local se cayó a mitad de la 1ª: los 22 se corrieron de nuevo sin errores). Latencia avg 13,0 s · p50 6,3 s · p95 51,6 s · máx 63,1 s · 0 errores de formato |
+| **Calibración ciega en la plataforma (30 casos, 30/11)** | **+20.00 de 27** (49.862 tokens, 11,1 s por caso, 0 errores de esquema, 0 errores HTTP) |
 
 Detalle de los errores y mejoras propuestas: [`RESULTADOS_PRUEBA.md`](RESULTADOS_PRUEBA.md). Cómo está armado y cómo correrlo: [`EQUIPO.md`](EQUIPO.md).
 
@@ -21,14 +24,123 @@ Detalle de los errores y mejoras propuestas: [`RESULTADOS_PRUEBA.md`](RESULTADOS
 | `src/agent.py` | El agente: evidencia → fórmula del modelo → controles → cálculo → respuesta (o ABSTAIN) |
 | `src/server.py` | `POST /solve` del kit, conectado al agente |
 | `scripts/test_offline.py` | Prueba de los 150 casos sin modelo |
+| `notebooks/Challenge_Parte3_Colab_Plataforma.ipynb` | Notebook de Colab del equipo: repo propio, **modo API** (Gemini por Secrets), evaluación y túnel (Parte 3) |
 
 No se modifican `src/schemas.py`, `src/evaluator.py` ni `data/dev_set.json`.
 
 ## Reglas para trabajar en equipo
 
 1. Cada integrante trabaja en **su rama** y toca **sus archivos**.
-2. Antes de unir una rama a `main`: `python scripts/test_offline.py` tiene que seguir dando **+129**.
+2. Antes de unir una rama a `main`: `python scripts/test_offline.py` tiene que seguir dando **+131**
+   (el piso era +129 hasta que la parte 2 mergeó los controles de `src/tools.py`).
 3. Nunca subir `.env` ni claves de API.
+
+---
+
+## Parte 3 — Colab y plataforma
+
+Infraestructura: dejar el agente ejecutándose en la GPU T4 de Google Colab, exponerlo por túnel
+público y correr las calibraciones contra el Evaluador Remoto.
+
+### Notebook de Colab
+
+`notebooks/Challenge_Parte3_Colab_Plataforma.ipynb` es el template oficial con el repositorio del
+equipo y un **modo API** agregado. Se sube a Colab (*File → Upload notebook*) y se ejecuta celda por
+celda:
+
+| Celda | Qué hace | ¿Hace falta? |
+| :--- | :--- | :--- |
+| 1 | Clona/actualiza el repo del equipo, instala `requirements.txt`, descarga `cloudflared` | siempre |
+| 2 | Instala `llama-cpp-python` con CUDA 12 | **solo Open-Weight** (modelo GGUF local) |
+| 3 | Descarga el modelo GGUF (Qwen 2.5 7B Q4_K_M) | **solo Open-Weight** (modelo GGUF local) |
+| **2b** | **Modo API**: lee `GEMINI_API_KEY` de Colab Secrets y fija `DEFAULT_MODEL` | **solo Cloud (API)** |
+| 4 | `sync_repo()`, `RUNTIME_ENV=colab`, recarga `src/` y levanta FastAPI; verifica `GET /health` | siempre |
+| 5 | Evaluación local contra `data/dev_set.json` (`LIMIT`, `VERBOSE`) | siempre |
+| 6 | Abre (o renueva) el túnel público de Cloudflare | siempre |
+
+En **modo API** se saltan las celdas 2 y 3 y **no hace falta GPU T4** (alcanza con el runtime CPU):
+el modelo corre en la API de Google y el notebook solo levanta el servidor y el túnel. La celda 2b
+también borra `LOCAL_MODEL_PATH`, para que una sesión anterior con el GGUF cargado no se cuelgue.
+
+> **En Colab no se desarrolla** (`AGENTS.md` §3.1): el código se edita en el PC, se sube a GitHub y
+> Colab lo baja con `git pull` (celda 4). La celda 2b no es "desarrollar": configura el runtime, que
+> es lo que recomienda `docs/GUIA_TRACK_COLAB.md` (línea 132) para correr con API desde Colab.
+
+### Modelo: cuál usar y por qué
+
+Medimos 8 modelos con el agente real sobre `data/dev_set.json` (20 casos cada uno):
+
+| `DEFAULT_MODEL` | Resultado | Motivo |
+| :--- | :--- | :--- |
+| **`gemini/gemini-3.1-flash-lite`** | **+16 / +18** | el que usamos: responde JSON limpio y rápido |
+| `gemini/gemini-3.6-flash` | +11 / +18 | necesita `LITELLM_DROP_PARAMS=true` (rechaza `temperature`) |
+| `gemini/gemini-3.5-flash` | +3 / +18 | se pasa del timeout de 40 s |
+| `gemini/gemini-3-flash-preview` | +1 / +18 | corta la respuesta a mitad de JSON |
+| `gemini/gemini-2.5-flash` | **404** | ya no existe para las claves actuales (¡no es el default!) |
+| `gemini-3.7-flash`, `3.8-flash`, `3.1-flash`, `flash-latest` | 0 / +18 | el modelo "piensa" y se come los 600 tokens de `max_tokens`: la respuesta llega truncada y `_parse_json` falla |
+| `gemini-4-argon`, `4-carbon` | 429 | el plan gratis no da cuota para la serie 4 |
+| `gemini-4-hydrogen` | 503 | "high demand" |
+
+Motivo de fondo: `src/llm.py` manda siempre `temperature=0.0` y `max_tokens=600`. Los Gemini 3.6+
+rechazan `temperature` (`UnsupportedParamsError`) y los que "piensan" agotan el presupuesto antes de
+devolver el JSON. `gemini-3.1-flash-lite` es el más estable para el track API.
+
+### Variables de entorno
+
+| Variable | Dónde se define | Valor |
+| :--- | :--- | :--- |
+| `GEMINI_API_KEY` | Colab **Secrets** (celda 2b) / `.env` local | clave de Google AI Studio. **Nunca en GitHub** |
+| `DEFAULT_MODEL` | celda 2b / `.env` | `gemini/gemini-3.1-flash-lite` |
+| `RPM_LIMIT` | celda 2b / `.env` | `10` (límite del plan gratis de Gemini) |
+| `AUDITOR` | opcional | `1` enciende el auditor de la parte 1 (por defecto `0`: medido, no mejora) |
+| `LLM_TIMEOUT` | opcional | timeout de cada llamada al LLM en segundos (por defecto `40`). Un caso que pase los 90 s puntúa `0.0` (no `-1.5`): el agente nunca devuelve un esquema inválido |
+
+### Plataforma de evaluación
+
+- **URL**: <http://35.254.103.29/> · **Código de invitación**: `UTN-AIENG-2026-DYT7`
+- **Equipo**: `Grupo 1 - UTN FRSR` · **team_id**: `grupo-1-utn-frsr-deae` · **API Key**: `utn_...`
+  (se muestra **una sola vez** al registrar → guardarla fuera del repo y compartirla por chat
+  privado. **No volver a registrar**: el código de invitación es de un solo uso y cada email puede
+  pertenecer a un solo equipo).
+
+| Corrida | Track | Puntaje | Tokens | Latencia |
+| :--- | :--- | :--- | :--- | :--- |
+| #3 (30 casos ciegos) | Colab Open-Weight | **+20.00 / +27** | 49.862 | 11,1 s por caso |
+
+**Cómo se corre una calibración**
+
+1. Celda 6 → copiar la URL `https://xxxx.trycloudflare.com` y verificar `<URL>/health` en el navegador.
+2. Plataforma → **Ingresar** (email de un integrante + API Key `utn_...`) → **Mi Equipo** → pegá la
+   URL **base** (sin `/solve` y sin `/health`) → **🧪 Ejecutar Calibración (30 casos)**.
+3. Entre corridas hay un **cooldown de 600 s**. Si se cae el túnel, la corrida queda `interrupted`
+   **sin penalización**: se renueva el túnel y se usa **▶️ Reanudar** (2 reanudaciones por corrida).
+4. Quedan **9 de 10** calibraciones: gastarlas solo cuando haya un cambio real medido.
+
+**Diagnóstico de la corrida #3 → qué corregir y en qué archivo**
+
+| Hallazgo | Dónde se arregla |
+| :--- | :--- |
+| 2 casos con anomalía de telemetría | `src/agent.py` / `src/llm.py` (parte 1) |
+| 5 casos de abstención cautelosa (se dejaron puntos sobre la mesa) | `src/tools.py` (parte 2) |
+| 1 caso con `scale` incorrecto | `src/tools.py` (parte 2) |
+
+**Causa de la anomalía de telemetría** (reproducida en local: 1 de cada 22 casos): cuando la llamada
+al LLM falla (timeout o error de red), `llm.chat_json` lanza excepción y `run.ask()` no llega a
+contar la llamada → el agente se abstiene con `usage = {prompt_tokens: 0, completion_tokens: 0,
+llm_calls: 0}` y el evaluador lo marca como anomalía (`total_tokens < 50 or llm_calls < 1`).
+No afecta el puntaje del caso (abstención = 0 puntos) pero ensucia el diagnóstico.
+
+### Seguridad (regla del equipo)
+
+- Las claves viven en **Colab Secrets** (celda 2b) o en el **`.env` local**, que está en `.gitignore`.
+- **Nunca** commitear `.env`, `GEMINI_API_KEY`, `OPENAI_API_KEY` ni la API Key `utn_...` de la plataforma.
+- Para compartir la API Key del equipo: por chat privado, nunca por el repo.
+
+### Verificación antes de subir cambios
+
+```bash
+python scripts/test_offline.py     # debe dar +131
+```
 
 ---
 
