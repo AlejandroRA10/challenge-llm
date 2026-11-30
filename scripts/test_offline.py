@@ -11,11 +11,17 @@ no del LLM.
 
 Uso:  python scripts/test_offline.py            (oráculo perfecto)
       python scripts/test_offline.py --naive    (oráculo que nunca se abstiene: mide los guardrails)
+      python scripts/test_offline.py --replay resultados/casos150_b8303c1.csv
+            (repite la fórmula que dio Qwen en una corrida real: mide los controles de código
+             contra los errores reales del modelo sin GPU. Si un control pide reintento, el
+             "modelo" repite la misma fórmula, así que el resultado es un piso: con Qwen real
+             el reintento puede convertir algunas abstenciones en aciertos)
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import re
 import sys
@@ -35,16 +41,30 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--naive", action="store_true",
                         help="el oráculo responde SOLVED siempre (inventa en los casos ABSTAIN)")
+    parser.add_argument("--replay", metavar="CSV",
+                        help="CSV de una corrida real (columna formula_nuestra) para repetir sus fórmulas")
+    parser.add_argument("--verbose", action="store_true", help="lista también los casos correctos con controles")
     args = parser.parse_args()
 
     dataset = load_dataset(ROOT / "data" / "dev_set.json")
     by_question = {c.question: c for c in dataset}
+    replay = {}
+    if args.replay:
+        with open(ROOT / args.replay, encoding="utf-8") as fh:
+            replay = {r["case_id"]: r["formula_nuestra"] for r in csv.DictReader(fh)}
 
     def oracle(messages):
         user = next(m["content"] for m in messages if m["role"] == "user")
         question = re.search(r"QUESTION: (.*)", user).group(1).strip()
-        gt = by_question[question].ground_truth
-        if gt.verdict.value == "ABSTAIN" and not args.naive:
+        case = by_question[question]
+        gt = case.ground_truth
+        if replay:
+            formula = replay.get(case.case_id, "").strip()
+            if not formula or formula.upper().startswith("ABSTAIN"):
+                answer = {"verdict": "ABSTAIN", "operands": [], "expression": "", "reason": "replay"}
+            else:
+                answer = {"verdict": "SOLVED", "operands": [], "expression": formula, "reason": "replay"}
+        elif gt.verdict.value == "ABSTAIN" and not args.naive:
             answer = {"verdict": "ABSTAIN", "operands": [], "expression": "", "reason": "falta evidencia"}
         elif gt.verdict.value == "ABSTAIN":
             answer = {"verdict": "SOLVED", "operands": [], "expression": "1234.5 - 1000.25", "reason": "inventado"}
