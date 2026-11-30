@@ -7,6 +7,8 @@ Flujo de `solve(case_input)`:
   2. Una llamada al LLM que devuelve JSON: veredicto + expresión aritmética con números literales.
   3. Guardrail: cada número de la expresión tiene que existir en la tabla o en las notas.
      Si no, se le devuelve el error al LLM UNA vez para que corrija o se abstenga.
+  3b. Auditor (LLM-as-judge, Clase 4): una segunda llamada revisa fila, año, cantidad de
+     operandos, orden de la resta y fórmula; confirma, corrige o se abstiene. Apagado por defecto; AUDITOR=1 lo prende.
   4. safe_calculate hace la cuenta (el LLM nunca calcula).
   5. Se arma y valida el CaseOutput. Ante cualquier duda o error: ABSTAIN (0 puntos, nunca -1).
 """
@@ -14,6 +16,7 @@ Flujo de `solve(case_input)`:
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from typing import Any
@@ -44,25 +47,58 @@ except ImportError:  # ejecución como script dentro de src/
     )
 
 TIME_BUDGET_S = 75  # el evaluador corta a los 90 s por caso
+# Medido el 29/11 con Qwen 7B en 150 casos: sin auditor +95 (8,4 s/caso); auditor original +76;
+# auditor arreglado +90 (22,3 s/caso). El auditor queda APAGADO por defecto; AUDITOR=1 lo prende.
+AUDITOR_ENABLED = os.getenv("AUDITOR", "0") == "1"
 
 SYSTEM_PROMPT = """You are a meticulous financial analyst answering a question about a 10-K style table and its notes.
 You NEVER do arithmetic yourself: you write an arithmetic expression that a calculator will execute.
 
 Rules:
 - Use ONLY numbers that appear literally in the TABLE or NOTES. Write them without thousands separators (1,234.5 -> 1234.5). A value shown as (123) in the table is negative: write -123.
-- Read the [Alineación columna=valor por fila] block to pick the right row AND the right column (year).
-- "change" / "difference" / "increase" between years = later value - earlier value. Unless the question names the order explicitly.
-- "percentage change" / "% change" / "growth rate" = (later - earlier) / earlier * 100.
-- "as a percentage of" / "proportion" expressed as percent = part / total * 100.
-- "average" of N values = (v1 + ... + vN) / N.
+- Read the [Alineación columna=valor por fila] block to pick the right row AND the right column (year). Check both for every operand.
+- If the row/item the question names does not exist in the table or notes, answer ABSTAIN even if similar numbers appear elsewhere.
+
+How to read the question (follow exactly):
+- "change" / "difference" / "increase" / "increase / (decrease)" between years = LATER year value - EARLIER year value, unless the question names the order explicitly ("difference between A and B" = A - B).
+- If the values are ALREADY percentages or rates (margin %, interest rate, % of sales), "change" or "absolute percentage change" is a plain subtraction: 4.7 - 5.3. Do NOT divide.
+- "percentage change" / "% change" / "growth rate" of an amount (not a rate) = (later - earlier) / earlier * 100.
+- "proportion" / "ratio" / "what fraction" = part / total, WITHOUT * 100.
+- "as a percentage of" / "what percentage" = part / total * 100.
+- "average" of N values = (v1 + ... + vN) / N. "average increase between 2018 and 2019" = average of the 2018 and 2019 values.
+- "total ... between 2017 to 2019" or "in 2019 and 2018" = sum of EVERY year in that range (2017 + 2018 + 2019). Count the years: one operand per year.
+- "due within 5 years" = sum of every bucket up to 5 years (e.g. less than 1 year + 1-3 years + 3-5 years). Never include "more than 5 years" nor the Total column.
 - Keep the table's own units: do NOT convert thousands/millions; the calculator handles the scale.
 - If ANY value needed is missing from the evidence (for example the requested year column does not exist), answer ABSTAIN. Guessing is penalized much more than abstaining.
 
+Examples:
+- "What is the increase / (decrease) in the Adjusted EBITDA margin from 2018 to 2019?" (margin 2019 = 4.7%, 2018 = 5.3%) -> "4.7 - 5.3"
+- "What is the proportion of PP&E over total assets in 2018?" -> "2641 / 3025"
+- "What is the percentage change in revenue between 2018 and 2019?" -> "(1200 - 1000) / 1000 * 100"
+- "What is the total cash provided by all activities between 2017 to 2019?" -> "5121 + (-5946) + 17592"
+
 Reply with a single JSON object and nothing else:
 {"verdict": "SOLVED" or "ABSTAIN",
- "operands": [{"label": "row / column it comes from", "value": "number as used"}],
+ "operands": [{"label": "row name | column (year)", "value": "number as used"}],
  "expression": "arithmetic expression using only those numbers, or empty if ABSTAIN",
  "reason": "one short sentence"}"""
+
+AUDITOR_PROMPT = """You are a strict reviewer (auditor) of another analyst's answer to a question about a 10-K style table.
+The analyst wrote an arithmetic expression; a calculator will execute it. Check it carefully, one item at a time:
+1. ROW: every operand comes from the row/item the question names (not a neighbour row, not a subtotal or total unless asked).
+2. COLUMN: every operand comes from the year/period the question names. Use the [Alineación columna=valor por fila] block.
+3. COUNT: there is one operand for EACH year/period/bucket the question covers (e.g. "between 2017 to 2019" needs 3 values; "within 5 years" needs every bucket up to 5 years).
+4. ORDER: "change from A to B" / "between A and B" (years) = later - earlier. "difference between X and Y" (items) = X - Y.
+5. FORMULA: values that are already % or rates -> plain subtraction for "change". "percentage change" of amounts -> (new - old) / old * 100. "proportion"/"ratio" -> a / b without * 100. "as a percentage of" -> a / b * 100.
+6. EXISTENCE: if the row/item the question asks about is NOT in the table or notes, the answer must be ABSTAIN.
+
+If everything is right, return the SAME expression. If something is wrong, return the corrected expression using only literal numbers from the evidence.
+Reply with a single JSON object and nothing else:
+{"verdict": "SOLVED" or "ABSTAIN",
+ "operands": [{"label": "row name | column (year)", "value": "number as used"}],
+ "expression": "final arithmetic expression, or empty if ABSTAIN",
+ "missing_item": true or false,
+ "reason": "one short sentence: what you checked or fixed"}"""
 
 
 def _user_prompt(case: CaseInput, table_view: str, notes_view: str, scale_hint: str | None,
@@ -104,6 +140,20 @@ def _operands_are_percent_cells(expression: str, case: CaseInput) -> bool:
     nums = [float(n) for n in re.findall(r"\d+(?:\.\d+)?", clean_expression(expression))]
     nums = [n for n in nums if n not in {1, 2, 3, 100}]
     return bool(nums) and all(any(abs(n - p) < 1e-6 for p in pct_values) for n in nums)
+
+
+def _auditor_prompt(case: CaseInput, table_view: str, notes_view: str, scale_hint: str | None,
+                    answer: dict[str, Any], expression: str) -> str:
+    operands = answer.get("operands") or []
+    return (
+        f"QUESTION: {case.question}\n\n"
+        f"TABLE:\n{table_view}\n\n"
+        f"NOTES:\n{notes_view}\n\n"
+        f"Expected scale of the answer (computed by code): {scale_hint or 'none (plain units)'}\n\n"
+        f"ANALYST OPERANDS: {json.dumps(operands, ensure_ascii=False)}\n"
+        f"ANALYST EXPRESSION: {expression}\n\n"
+        "Audit it and return the JSON now."
+    )
 
 
 class _Run:
@@ -149,6 +199,74 @@ def _abstain(case: CaseInput, run: _Run, reason: str) -> CaseOutput:
         execution_trace=run.trace,
         usage=run.usage(),
     )
+
+
+def _count_numbers(expression: str) -> int:
+    """Cantidad de números DISTINTOS en la expresión (sin contar el 100 de un porcentaje)."""
+    nums = re.findall(r"\d+(?:\.\d+)?", clean_expression(expression))
+    return len({float(n) for n in nums if float(n) != 100})
+
+
+def _audit(case: CaseInput, run: _Run, table_view: str, notes_view: str, scale_hint: str | None,
+           answer: dict[str, Any], expression: str) -> tuple[str, str | None]:
+    """Devuelve (expresión final, motivo de abstención o None).
+
+    Política conservadora: el auditor solo puede (a) confirmar, (b) corregir con números que
+    existan en la evidencia y que se puedan calcular, o (c) abstenerse si marca que el rubro
+    de la pregunta no existe. Cualquier otra cosa -> se queda la respuesta original.
+    """
+    messages = [
+        {"role": "system", "content": AUDITOR_PROMPT},
+        {"role": "user", "content": _auditor_prompt(case, table_view, notes_view, scale_hint, answer, expression)},
+    ]
+    try:
+        review = run.ask(messages)
+    except Exception as exc:
+        run.step("auditor", {"expression": expression}, f"sin cambios (error {type(exc).__name__})")
+        return expression, None
+
+    verdict = str(review.get("verdict", "")).upper()
+    if verdict == "ABSTAIN":
+        if review.get("missing_item") is True:
+            run.step("auditor", {"expression": expression}, f"ABSTAIN: {review.get('reason', '')}")
+            return expression, f"el auditor no encontró en la evidencia el rubro que pide la pregunta ({review.get('reason', '')})."
+        run.step("auditor", {"expression": expression}, "ABSTAIN sin rubro faltante: se mantiene la respuesta")
+        return expression, None
+
+    new_expr = str(review.get("expression") or "").strip()
+    if not new_expr or clean_expression(new_expr) == clean_expression(expression):
+        run.step("auditor", {"expression": expression}, f"OK: {review.get('reason', '')}")
+        return expression, None
+
+    # Medido el 29/11 (150 casos, Qwen 7B): el auditor a veces "corrige" devolviendo un solo
+    # operando o el resultado (ej. "3574 - 3497" -> "3574"). Eso rompió 8 respuestas. Regla dura:
+    # la corrección tiene que seguir siendo una fórmula y no puede tener menos números distintos.
+    n_old, n_new = _count_numbers(expression), _count_numbers(new_expr)
+    if n_new < 2 or n_new < n_old:
+        run.step("auditor", {"expression": expression, "propuesta": new_expr},
+                 f"corrección descartada (tiene {n_new} número(s), la original {n_old})")
+        return expression, None
+    try:
+        if abs(safe_calculate(new_expr) - safe_calculate(expression)) < 1e-9:
+            run.step("auditor", {"expression": expression}, "OK: misma cuenta")
+            return expression, None
+    except ValueError:
+        pass
+
+    grounded, missing = verify_operands_grounded_in_evidence(new_expr, case.table, case.paragraphs)
+    if not grounded:
+        run.step("auditor", {"expression": expression, "propuesta": new_expr},
+                 f"corrección descartada (números sin respaldo: {missing})")
+        return expression, None
+    try:
+        safe_calculate(new_expr)
+    except ValueError as exc:
+        run.step("auditor", {"expression": expression, "propuesta": new_expr},
+                 f"corrección descartada (no calcula: {exc})")
+        return expression, None
+    run.step("auditor", {"expression": expression, "propuesta": new_expr},
+             f"CORREGIDA: {review.get('reason', '')}")
+    return new_expr, None
 
 
 def solve(case: CaseInput) -> CaseOutput:
@@ -207,6 +325,12 @@ def solve(case: CaseInput) -> CaseOutput:
                  "OK" if grounded else f"NO RESPALDADOS: {missing}")
     if not grounded:
         return _abstain(case, run, f"operandos sin respaldo en la evidencia: {missing}.")
+
+    # 3b. Auditor (LLM-as-judge): segunda llamada que revisa fila, año, cantidad, orden y fórmula --
+    if AUDITOR_ENABLED and time.monotonic() - start < TIME_BUDGET_S / 2:
+        expression, audit_abstain = _audit(case, run, table_view, notes_view, scale_hint, answer, expression)
+        if audit_abstain:
+            return _abstain(case, run, audit_abstain)
 
     # 4. Cálculo determinista -----------------------------------------------------------------
     try:

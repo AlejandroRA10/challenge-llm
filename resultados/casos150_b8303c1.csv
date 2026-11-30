@@ -1,0 +1,151 @@
+case_id,estado,puntos,vs_base_23nov,causa,pregunta,formula_correcta,valor_correcto,escala_correcta,formula_nuestra,valor_nuestro,escala_nuestra,segundos
+dev_001,CORRECT,1.0,igual,,What was the percentage change in total emissions?,((4785.7-5087.6)/5087.6) * 100,-5.934,percent,(4785.7 - 5087.6) / 5087.6 * 100,-5.934036,percent,11.2
+dev_002,CORRECT,1.0,igual,,What was the average orders for 2019 and 2018?,(19975 + 18451) / 2,19213.0,million,(19975 + 18451) / 2,19213.0,million,7.8
+dev_003,ABSTAIN_ON_UNSOLVABLE,0.0,igual,,What was the change in Other assets in 2019 from 2018?,ABSTAIN: Se amputó la columna del ejercicio fiscal 2019 en la tabla (faltan los operandos ['18111'] para '18111-9521').,,,ABSTAIN: la tabla no contiene el/los año(s) 2019 que pide la pregunta.,,,3.8
+dev_004,CORRECT,1.0,igual,,"What is the percentage change of revenue from Hong Kong from 2017 to 2018, based on the geographic location of the customer’s headquarters?",((1761-1429)/1429) * 100,23.233,percent,(1761 - 1429) / 1429 * 100,23.23303,percent,8.3
+dev_005,CORRECT,1.0,igual,,What was the percentage change in Total deferred tax liabilities between 2018 and 2019?,((104-89)/89) * 100,16.8539,percent,(104 - 89) / 89 * 100,16.853933,percent,8.6
+dev_006,CORRECT,1.0,igual,,What was the sum of all Tax credit carryforwards?,39784+3313+15345,58442.0,thousand,39784 + 3313 + 15345,58442.0,thousand,9.8
+dev_007,CORRECT,1.0,arreglado,,What was the percentage change in the amount for Ireland?,((0.4-0.5)/0.5) * 100,-20.0,percent,(0.4 - 0.5) / 0.5 * 100,-20.0,percent,6.3
+dev_008,CORRECT,1.0,igual,,What is the percentage change in total net sales between 2018 and 2019?,((1791790 - 1562474)/1562474) * 100,14.6765,percent,(1791790 - 1562474) / 1562474 * 100,14.676468,percent,8.7
+dev_009,CORRECT,1.0,igual,,"What is the percentage difference between fair value and carrying amount of total debt as of December 31, 2018?",((3535.1-3474.2)/3474.2) * 100,1.7529,percent,(3535.1 - 3474.2) / 3474.2 * 100,1.752922,percent,10.3
+dev_010,CORRECT,1.0,igual,,What is the difference in the high and low prices of the common stock in the fourth quarter of 2019?,11.44-9.47,1.97,,11.44 - 9.47,1.97,,7.8
+dev_011,CORRECT,1.0,igual,,How much is the Revenue in the first quarter of Fiscal 2018 as a percentage of the total revenue that year?,((88081/365912)) * 100,24.0716,percent,(88081 / 365912) * 100,24.071635,percent,9.1
+dev_012,CORRECT,1.0,igual,,What was the percentage change in the net sales from JPKO between 2017 and 2018?,((183191-7081)/7081) * 100,2487.0781,percent,(183191 - 7081) / 7081 * 100,2487.078096,percent,10.5
+dev_013,CORRECT,1.0,igual,,What was the change in the total gross accounts receivable between 2018 and 2019?,19731-15568,4163.0,thousand,19731 - 15568,4163.0,thousand,9.0
+dev_014,ABSTAIN_ON_UNSOLVABLE,0.0,igual,,What was the percentage change in the Net deferred tax assets (liabilities) between 2018 and 2019?,"ABSTAIN: Se amputó la columna del ejercicio fiscal 2018 en la tabla (faltan los operandos ['1221', '1221'] para '((48218-(-1221))/-1221) * 100').",,,ABSTAIN: la tabla no contiene el/los año(s) 2018 que pide la pregunta.,,,4.6
+dev_015,CORRECT,1.0,arreglado,,What is the value of Finjan Mobile future commitment that are due in less than one year as a percentage of the total contractual obligations?,(650/3423) * 100,18.9892,percent,(650 / 3423) * 100,18.989191,percent,7.9
+dev_016,CORRECT,1.0,igual,,What is the percentage change in the total investment in associates from 1 January 2018 to 1 January 2019?,((65.6-64.8)/64.8) * 100,1.2346,percent,(65.6 - 64.8) / 64.8 * 100,1.234568,percent,7.0
+dev_017,CORRECT,1.0,igual,,What is the change in the Stock-based compensation from 2018 to 2019?,1966 - 2306,-340.0,thousand,1966 - 2306,-340.0,thousand,8.2
+dev_018,CORRECT,1.0,igual,,What was the percentage change in the amount Outstanding at 1 April in 2019 from 2018?,((3104563-2682738)/2682738) * 100,15.7237,percent,(3104563 - 2682738) / 2682738 * 100,15.723675,percent,9.1
+dev_019,WRONG_VALUE,-1.0,empeoró,Celda/año equivocado,What was the total percentage change in the Shares used in diluted computation between 2017 and 2019?,((259-281)/281) * 100,-7.8292,percent,(259 - 276) / 276 * 100,-6.15942,percent,10.5
+dev_020,CORRECT,1.0,igual,,"In 2019, what is the percentage constitution of warranty reserve among the total accrued liabilities?",(529/3571) * 100,14.8138,percent,(529 / 3571) * 100,14.813778,percent,7.5
+dev_021,WRONG_VALUE,-1.0,igual,Celda/año equivocado,What is the total cash provided by all cash flow related activities between 2017 to 2019?,5121 +(-5946) + 17592,16767.0,thousand,-426 - 2694 + 14314,11194.0,thousand,11.9
+dev_022,CORRECT,1.0,igual,,What was the change in revenue from external customers from UK in 2019 from 2018?,83.2-73.5,9.7,million,83.2 - 73.5,9.7,million,7.1
+dev_023,ABSTAIN_ON_UNSOLVABLE,0.0,igual,,What was the change in accrued expenses between 2018 and 2019?,ABSTAIN: Se amputó la columna del ejercicio fiscal 2018 en la tabla (faltan los operandos ['81912'] para '81731-81912').,,,ABSTAIN: la tabla no contiene el/los año(s) 2018 que pide la pregunta.,,,7.1
+dev_024,CORRECT,1.0,arreglado,,What was the total applications revenues in 2019 and 2018?,11510 + 11065,22575.0,million,11510 + 11065,22575.0,million,9.9
+dev_025,CORRECT,1.0,igual,,What was the change in the basic net income per share between 2017 and 2018?,0.43-1.75,-1.32,,(0.43 - 1.75),-1.32,,9.0
+dev_026,WRONG_VALUE,-1.0,igual,Celda/año equivocado,What was the change in Other deferred tax liabilities between 2018 and 2019?,16-29,-13.0,million,10 - 14,-4.0,million,8.1
+dev_027,ABSTAIN_ON_UNSOLVABLE,0.0,igual,,What was the change in Dilutive securities between 2018 and 2019?,ABSTAIN: Se amputó la columna del ejercicio fiscal 2018 en la tabla (faltan los operandos ['3354'] para '3201-3354').,,,ABSTAIN: la tabla no contiene el/los año(s) 2018 que pide la pregunta.,,,8.3
+dev_028,CORRECT,1.0,igual,,What is the percentage change in total income from continuing operations between 2017 and 2018?,((62.9 - 45.5)/45.5) * 100,38.2418,percent,(62.9 - 45.5) / 45.5 * 100,38.241758,percent,6.2
+dev_029,CORRECT,1.0,igual,,What was the percentage change in the ending balance between 2017 and 2018?,((-1.3-(-1.9))/-1.9) * 100,-31.5789,percent,(-1.3 - (-1.9)) / -1.9 * 100,-31.578947,percent,7.5
+dev_030,CORRECT,1.0,igual,,What was the change in the percent of total sales from APAC between 2017 and 2018?,40.0-38.1,1.9,percent,(40.0 - 38.1),1.9,percent,9.3
+dev_031,CORRECT,1.0,igual,,What was the percentage change in the net Total other (expense) income between 2017 and 2018?,((-2935-1758)/1758) * 100,-266.9511,percent,(-2935 - 1758) / 1758 * 100,-266.951081,percent,8.0
+dev_032,CORRECT,1.0,igual,,What is the percentage change in the long-lived assets in Korea from 2018 to 2019?,((28200-24312)/24312) * 100,15.9921,percent,(28200 - 24312) / 24312 * 100,15.992103,percent,8.0
+dev_033,CORRECT,1.0,igual,,What is the change in the beginning balance between fiscal years 2019 and 2018?,1264-1626,-362.0,thousand,1264 - 1626,-362.0,thousand,7.8
+dev_034,CORRECT,1.0,igual,,What was the change in Deferred compensation plan assets between 2018 and 2019?,35-31,4.0,million,35 - 31,4.0,million,7.6
+dev_035,CORRECT,1.0,igual,,What is the average proportion of cost of revenue as a percentage of the total revenue in 2017 and 2018?,(55 + 50)/2,52.5,percent,(50 + 55) / 2,52.5,percent,7.3
+dev_036,CORRECT,1.0,arreglado,,"For adjusted operating costs, what was the percentage change in the amount of before exceptional items, acquisition related costs, acquired intangible asset amortisation and share-based payment between 2018 and 2019?",((4.3-19.6)/19.6) * 100,-78.0612,percent,(4.3 - 19.6) / 19.6 * 100,-78.061224,percent,9.7
+dev_037,CORRECT,1.0,igual,,What is the average global regional films (excluding Tamil films) from 2017-2019?,(49 + 3 + 12) / 3,21.3333,,(49 + 3 + 12) / 3,21.333333,,10.0
+dev_038,CORRECT,1.0,arreglado,,What is the increase / (decrease) in the Adjusted EBITDA margin from 2018 to 2019?,4.7 - 5.3,-0.6,percent,4.7 - 5.3,-0.6,percent,14.2
+dev_039,CORRECT,1.0,arreglado,,"What is the proportion of IMFT’s property, plant, and equipment over total assets in 2018?",2641/3025,0.8731,,2641 / 3025,0.873058,,9.7
+dev_040,WRONG_VALUE,-1.0,igual,Tipo de fórmula (% con suma),What is the percentage change in the warrants outstanding from Jun-2018 to Aug-2019?,((842000-(458202+1158000))/842000) * 100,-91.948,percent,(842000 - 458202) / 458202 * 100,83.761747,percent,8.6
+dev_041,WRONG_VALUE,-1.0,igual,Suma incompleta,"What is the proportion of land and leasehold improvements over the gross cost of land, property, and equipment in 2019?",(672+798)/8109,0.1813,,672 / 8109,0.082871,,6.5
+dev_042,CORRECT,1.0,igual,,What was the change in Recognized net actuarial (gain) loss in 2019 from 2018?,470-240,230.0,thousand,470 - 240,230.0,thousand,10.1
+dev_043,CORRECT,1.0,igual,,What is the average voyage expenses in 2018 and 2019?,(165012 + 141770)/2,153391.0,thousand,(141770 + 165012) / 2,153391.0,thousand,7.8
+dev_044,ABSTAIN_ON_UNSOLVABLE,0.0,igual,,What was the difference in the net sales in 2019 between APAC and EMEA?,"ABSTAIN: Se amputó la columna del ejercicio fiscal 2019 en la tabla (faltan los operandos ['533340', '315535'] para '533340-315535').",,,ABSTAIN: la tabla no contiene el/los año(s) 2019 que pide la pregunta.,,,7.7
+dev_045,CORRECT,1.0,igual,,What was the change in the Adjusted operating income (tax effected) between 2018 and 2019?,120.7-118.6,2.1,million,120.7 - 118.6,2.1,million,9.0
+dev_046,CORRECT,1.0,igual,,What was the change in accrued receivables between 2018 and 2019?,399302-336858,62444.0,thousand,399302 - 336858,62444.0,thousand,8.5
+dev_047,WRONG_VALUE,-1.0,igual,Celda/año equivocado,What is the difference between the sales of Kyocera's resale products and sales in 2017?,318928 - 30303,288625.0,,318928 - 318928,0.0,,11.5
+dev_048,CORRECT,1.0,igual,,What is the percentage change in indemnification receivable between 2018 and 2019?,((598 - 2410)/2410) * 100,-75.1867,percent,(598 - 2410) / 2410 * 100,-75.186722,percent,10.1
+dev_049,CORRECT,1.0,igual,,What is the change in the Expected volatility from 2018 to 2019?,51.9 - 45.8,6.1,percent,51.9 - 45.8,6.1,percent,8.4
+dev_050,WRONG_VALUE,-1.0,igual,Tipo de fórmula (% vs resta),What was the absolute percentage change in risk-free interest rate between 2018 and 2019?,2.0-1.2,0.8,percent,(2.0 - 1.2) / 1.2 * 100,66.666667,percent,7.8
+dev_051,ABSTAIN_ON_UNSOLVABLE,0.0,igual,,What was the percentage change in the Income tax expense between 2018 and 2019?,"ABSTAIN: Se amputó la columna del ejercicio fiscal 2018 en la tabla (faltan los operandos ['5534', '5534'] para '((-7125-5534)/5534) * 100').",,,ABSTAIN: la tabla no contiene el/los año(s) 2018 que pide la pregunta.,,,7.5
+dev_052,CORRECT,1.0,igual,,What is the difference in cash used in operating activities during 2018 and 2019?,3908 - 618,3290.0,thousand,-618 - (-3908),3290.0,thousand,9.8
+dev_053,CORRECT,1.0,arreglado,,What is the company's total purchase obligations that are due within 5 years?,55755 + 16220 + 7595,79570.0,thousand,55755 + 16220 + 7595,79570.0,thousand,9.2
+dev_054,ABSTAIN_CAUTIOUS,0.0,igual,Abstención de más (regla de año),"What was the total accumulated amortization for June 30, 2017?",(406.2-97.2),309.0,million,ABSTAIN: la tabla no contiene el/los año(s) 2017 que pide la pregunta.,,,9.3
+dev_055,CORRECT,1.0,igual,,What was the percentage change in total revenue between 2018 and 2019?,((51904-49330)/49330) * 100,5.2179,percent,(51904 - 49330) / 49330 * 100,5.21792,percent,8.3
+dev_056,WRONG_VALUE,-1.0,empeoró,Celda/año equivocado,What was the change in the Assumed conversion of employee stock grants between 2017 and 2019?,1242-2235,-993.0,thousand,1242 - 2291,-1049.0,thousand,8.9
+dev_057,CORRECT,1.0,igual,,What is the increase/ (decrease) in Customer related costs from 2018 to 2019?,83401-68744,14657.0,thousand,83401 - 68744,14657.0,thousand,7.5
+dev_058,CORRECT,1.0,igual,,What was the change in Amortization and depreciation expense between 2017 and 2018?,21721-17734,3987.0,thousand,21721 - 17734,3987.0,thousand,10.9
+dev_059,ABSTAIN_ON_UNSOLVABLE,0.0,igual,,What is the change in total net sales between 2018 and 2019?,ABSTAIN: Se amputó la columna del ejercicio fiscal 2018 en la tabla (faltan los operandos ['1562474'] para '1791790 - 1562474').,,,ABSTAIN: la tabla no contiene el/los año(s) 2018 que pide la pregunta.,,,7.9
+dev_060,CORRECT,1.0,igual,,What was the percentage change in in-game net bookings between 2018 and 2019?,((3366-4203)/4203) * 100,-19.9143,percent,(3366 - 4203) / 4203 * 100,-19.914347,percent,7.4
+dev_061,CORRECT,1.0,igual,,What was the change in the amount for Appliances in 2019 from 2018?,680-774,-94.0,million,680 - 774,-94.0,million,7.2
+dev_062,CORRECT,1.0,igual,,What is the percentage change in the long-lived assets in United States from 2018 to 2019?,((933054-784469)/784469) * 100,18.9408,percent,(933054 - 784469) / 784469 * 100,18.940838,percent,7.8
+dev_063,CORRECT,1.0,igual,,What is the percentage change in dues from affiliates between 2018 and 2019?,((186 - 161)/161) * 100,15.528,percent,(186 - 161) / 161 * 100,15.52795,percent,6.8
+dev_064,CORRECT,1.0,igual,,"What was the change in Property, Plant, and Equipment, Net in 2019 from 2018?",3574-3497,77.0,million,3574 - 3497,77.0,million,7.5
+dev_065,CORRECT,1.0,arreglado,,"What is the price of outstanding shares on September 30, 2019?",1686902*7.00,11808314.0,,7.00 * 1686902,11808314.0,,8.0
+dev_066,CORRECT,1.0,igual,,What is the average net income from 2017-2019?,(24193+ 20402+ 14366)/3,19653.6667,thousand,(24193 + 20402 + 14366) / 3,19653.666667,thousand,11.0
+dev_067,CORRECT,1.0,igual,,What is the ratio of inventory reserves to accrued compensation in 2018?,948/358,2.648,,948 / 358,2.648045,,7.0
+dev_068,CORRECT,1.0,igual,,"What is the total gross profit altogether for years ended December 31, 2018 and 2019?",22149+25858,48007.0,thousand,22149 + 25858,48007.0,thousand,10.4
+dev_069,CORRECT,1.0,igual,,What is the average discount rate for 2018 and 2019?,(2.9 + 3.8)/2,3.35,percent,(2.9 + 3.8) / 2,3.35,percent,7.3
+dev_070,CORRECT,1.0,igual,,What was the change in Total Other in 2018 from 2017?,95-82,13.0,thousand,95 - 82,13.0,thousand,6.6
+dev_071,CORRECT,1.0,igual,,What is the change in expected rate of salary increase between 2018 and 2019?,2.5 - 2.5,0.0,percent,2.5 - 2.5,0.0,percent,7.3
+dev_072,CORRECT,1.0,igual,,What was the change in finance leases between 2022 and 2023?,7-6,1.0,million,7 - 6,1.0,million,5.7
+dev_073,CORRECT,1.0,igual,,What is the change in operating income (loss) in 2019 from 2018?,-2235-(-6986),4751.0,thousand,-2235 - (-6986),4751.0,thousand,8.6
+dev_074,CORRECT,1.0,arreglado,,What was the change in beginning balance between 2017 and 2018?,-1.9-(-2.2),0.3,million,-1.9 - (-2.2),0.3,million,6.1
+dev_075,ABSTAIN_ON_UNSOLVABLE,0.0,igual,,"What was the average unrecognized tax benefit - beginning balance, across the 3 year period from 2017 to 2019?","ABSTAIN: Se amputó la columna del ejercicio fiscal 2017 en la tabla (faltan los operandos ['6447', '2017'] para '(8217+7527+6447)/(2019-2017+1)').",,,ABSTAIN: la tabla no contiene el/los año(s) 2017 que pide la pregunta.,,,7.7
+dev_076,CORRECT,1.0,igual,,What is the difference in low and medium country risk due for 1-90 days past due?,1347-891,456.0,,1347 - 891,456.0,,6.5
+dev_077,WRONG_VALUE,-1.0,igual,Tipo de fórmula (promedio),What was the average increase / (decrease) in internet service customers between 2018 and 2019?,(21189 + 21417) / 2,21303.0,,(21189 - 21417) / 21417 * 100,-1.064575,,9.5
+dev_078,ABSTAIN_ON_UNSOLVABLE,0.0,igual,,What was the change in service revenue between 2017 and 2018?,ABSTAIN: Se amputó la columna del ejercicio fiscal 2017 en la tabla (faltan los operandos ['12300'] para '12621-12300').,,,ABSTAIN: la tabla no contiene el/los año(s) 2017 que pide la pregunta.,,,6.9
+dev_079,CORRECT,1.0,igual,,What is the percentage increase of GAAP-based Professional Service and Other Gross Profit of fiscal year 2017 to 2019?,((60301-40362)/40362) * 100,49.4004,percent,(60301 - 40362) / 40362 * 100,49.400426,percent,8.9
+dev_080,CORRECT,1.0,igual,,What is the average annual amount of current accounts receivable in 2018 and 2019?,(126014+392367)/2,259190.5,thousand,(126014 + 392367) / 2,259190.5,thousand,8.6
+dev_081,CORRECT,1.0,igual,,What was the change in the amount of Raw Materials between 2018 and 2019?,23363-25746,-2383.0,thousand,23363 - 25746,-2383.0,thousand,6.7
+dev_082,CORRECT,1.0,igual,,What is the percentage change in gross deferred tax assets in 2019 compared to 2018?,((38771-38721)/38721) * 100,0.1291,percent,(38771 - 38721) / 38721 * 100,0.129129,percent,9.4
+dev_083,CORRECT,1.0,igual,,"What is the difference between the amount of net balances at September 30, 2019 between Cubic Mission Solutions and Cubic Global Defense?",181424-142081,39343.0,thousand,181424 - 142081,39343.0,thousand,10.5
+dev_084,CORRECT,1.0,igual,,What was the change in billed receivables between 2018 and 2019?,213654-239275,-25621.0,thousand,213654 - 239275,-25621.0,thousand,8.7
+dev_085,CORRECT,1.0,igual,,What is the total percentage of revenue from Apple and Huawei in 2017?,34 + 11,45.0,percent,34 + 11,45.0,percent,6.7
+dev_086,CORRECT,1.0,igual,,What is the total income from continuing operations between 2017 to 2019?,66.1 + 62.9 + 45.5,174.5,million,45.5 + 62.9 + 66.1,174.5,million,8.7
+dev_087,CORRECT,1.0,igual,,What is the change in revenues between the second and first quarter in the fiscal year 2019?,(96037-94888),1149.0,thousand,96037 - 94888,1149.0,thousand,8.4
+dev_088,WRONG_VALUE,-1.0,igual,Orden de la resta + suma incompleta,What is the change in warrants outstanding from Aug 2007-Jan 2011 to Jun-2018?,(458202+1158000)-2016666,-400464.0,,2016666 - 458202,1558464.0,,10.4
+dev_089,CORRECT,1.0,igual,,What was fair value amount of Other intangible assets as a percentage of total intangible assets acquired?,(20/492) * 100,4.065,percent,(20 / 492) * 100,4.065041,percent,7.6
+dev_090,WRONG_VALUE,-1.0,igual,Suma incompleta,What is the company's total operating lease obligations that are due within 5 years?,16164 + 19812 + 6551 + 5883,48410.0,thousand,16164 + 19812 + 6551,42527.0,thousand,9.5
+dev_091,SCALE_MISMATCH,-1.0,igual,Escala (ruido del dataset),What was the change in the servicing fee between 2018 and 2019?,((3901-2321)/2321) * 100,68.0741,percent,3901 - 2321,1580.0,thousand,6.3
+dev_092,ABSTAIN_ON_UNSOLVABLE,0.0,igual,,What is the percentage change in prepaid expenses between 2018 and 2019?,"ABSTAIN: Se amputó la columna del ejercicio fiscal 2018 en la tabla (faltan los operandos ['151', '151'] para '((164 - 151)/151) * 100').",,,ABSTAIN: la tabla no contiene el/los año(s) 2018 que pide la pregunta.,,,7.0
+dev_093,WRONG_VALUE,-1.0,igual,Escala,"For Balance payable as at June 30, 2019, What is the difference between Workforce reduction and Facility costs?",1046-2949,-1903.0,thousand,1046 - 2949,-1903.0,million,7.8
+dev_094,WRONG_VALUE,-1.0,empeoró,Orden de la resta,"What is the change in ""impact of exchange rate"" from FY 2018 to FY 2019?",7.6-(-2.3),9.9,percent,-2.3 - 7.6,-9.9,percent,9.6
+dev_095,CORRECT,1.0,igual,,What is the percentage of Bell Wireless out of the Total BCE operating revenues in Q4 2019?,(2493/6316) * 100,39.4712,percent,(2493 / 6316) * 100,39.471184,percent,9.4
+dev_096,CORRECT,1.0,igual,,What was the percentage change in the operating earnings between the first and second quarter?,((17083-14218)/14218) * 100,20.1505,percent,(17083 - 14218) / 14218 * 100,20.150513,percent,8.1
+dev_097,CORRECT,1.0,igual,,What was the change in working capital between 2018 and 2019?,207599-237416,-29817.0,thousand,207599 - 237416,-29817.0,thousand,8.1
+dev_098,CORRECT,1.0,igual,,What was the percentage change in Transportation equipment in 2019 from 2018?,((613-636)/636) * 100,-3.6164,percent,(613 - 636) / 636 * 100,-3.616352,percent,6.7
+dev_099,CORRECT,1.0,igual,,What is the total network equiption between 2018 to 2019?,4044.6+3913.3,7957.9,million,4044.6 + 3913.3,7957.9,million,8.4
+dev_100,CORRECT,1.0,igual,,"What is the percentage change of the investments accounted for at cost, adjusted for observable price changes between 2018 and 2019?",((1750-1250)/1250) * 100,40.0,percent,(1750 - 1250) / 1250 * 100,40.0,percent,9.6
+dev_101,CORRECT,1.0,igual,,What was the change in the Performance-Based RSUs between 2017 and 2018?,3089-2350,739.0,thousand,3089 - 2350,739.0,thousand,8.0
+dev_102,CORRECT,1.0,igual,,What was the change in deferred compensation between 2018 and 2019?,5660-4779,881.0,thousand,5660 - 4779,881.0,thousand,8.2
+dev_103,CORRECT,1.0,igual,,What was the percentage change in Total operating income in 2019 from 2018?,((302-148)/148) * 100,104.0541,percent,(302 - 148) / 148 * 100,104.054054,percent,7.1
+dev_104,CORRECT,1.0,igual,,What was the change in the diluted weighted-average number of shares between 2017 and 2018?,58640-55389,3251.0,thousand,58640 - 55389,3251.0,thousand,7.8
+dev_105,WRONG_VALUE,-1.0,empeoró,Tipo de fórmula (% vs resta),What is the percentage of audit fees in total fees in 2019?,(55000/66000) * 100,83.3333,percent,(55000 - 66000) / 66000 * 100,-16.666667,percent,8.4
+dev_106,CORRECT,1.0,arreglado,,What was the change in the total deferred tax assets between 2018 and 2019?,83615-26062,57553.0,thousand,83615 - 26062,57553.0,thousand,9.6
+dev_107,CORRECT,1.0,igual,,What was the change in Share options outstanding from 2018 to 2019?,6209 - 6230,-21.0,thousand,6209 - 6230,-21.0,thousand,8.7
+dev_108,CORRECT,1.0,igual,,"What is the average Electricity, heat, steam and cooling purchased for own use (Scope 2) for FY18 and FY19 for UK and Ireland only?",(27633+ 32389)/2,30011.0,,(27633 + 32389) / 2,30011.0,,10.9
+dev_109,ABSTAIN_CAUTIOUS,0.0,igual,Abstención de más (regla de año),What is the total accounts receivables at end of period for year 2018 and 2019?,90831+97948,188779.0,thousand,ABSTAIN: la tabla no contiene el/los año(s) 2018 que pide la pregunta.,,,10.0
+dev_110,CORRECT,1.0,igual,,What was the percentage change in the Total net deferred tax assets between 2018 and 2019?,((14158-18211)/18211) * 100,-22.2558,percent,(14158 - 18211) / 18211 * 100,-22.255779,percent,10.9
+dev_111,CORRECT,1.0,arreglado,,What was the change in the leasehold external valuation % from 2018 to 2019?,23 - 60,-37.0,percent,23 - 60,-37.0,percent,7.8
+dev_112,WRONG_VALUE,-1.0,igual,Celda/año equivocado,What is the average contributed equity at end of period for 2018 and 2019 in terms of $M?,(5828 + 6055)/2,5941.5,million,(1251.8 + 1308.4) / 2,1280.1,million,10.1
+dev_113,CORRECT,1.0,igual,,What was the change in the amount for Ireland?,0.4-0.5,-0.1,million,0.4 - 0.5,-0.1,million,8.2
+dev_114,WRONG_VALUE,-1.0,igual,Celda/año equivocado,What was the percentage change in Net deferred tax assets after accounting for liabilities between 2018 and 2019?,((83009-103867)/103867) * 100,-20.0815,percent,(202085 - 222298) / 222298 * 100,-9.092749,percent,10.3
+dev_115,CORRECT,1.0,igual,,What was the change in the Basic net income per common share between 2018 and 2019?,2.29-(-3.27),5.56,,2.29 - (-3.27),5.56,,7.8
+dev_116,CORRECT,1.0,igual,,What was the change in Basic net income attributable to American Tower Corporation common stockholders per common share between 2017 and 2018?,2.79-2.69,0.1,,2.79 - 2.69,0.1,,10.3
+dev_117,CORRECT,1.0,igual,,What is the increase in the cash and cash equivalents from 2018 and 2019?,771 - (-2129),2900.0,thousand,771 - (-2129),2900.0,thousand,9.9
+dev_118,CORRECT,1.0,igual,,What was the change in total debt between 2017 and 2018?,25600-26700,-1100.0,thousand,25600 - 26700,-1100.0,thousand,8.1
+dev_119,CORRECT,1.0,igual,,What is the sum of consolidated net revenues and in-game net revenues in 2019?,(6489+3376),9865.0,million,6489 + 3376,9865.0,million,8.3
+dev_120,CORRECT,1.0,igual,,What was the percentage change in Trade accounts receivable sold between 2017 and 2018?,((5480-2968)/2968) * 100,84.6361,percent,(5480 - 2968) / 2968 * 100,84.636119,percent,8.1
+dev_121,HALLUCINATION_ON_ABSTAIN,-1.0,igual,Inventa (falta la fila),What was the change in the percentage of sales from APAC to total net sales between 2018 and 2019?,ABSTAIN: Se amputó el rubro contable 'APAC' en la tabla que contenía el operando '38.6' requerido para '38.6-40'.,,,(14.2 - 15.3),-1.1,percent,9.6
+dev_122,CORRECT,1.0,igual,,What was the percentage change in the Average invested capital between 2018 and 2019?,((923.1-735.6)/735.6) * 100,25.4894,percent,(923.1 - 735.6) / 735.6 * 100,25.489396,percent,9.3
+dev_123,CORRECT,1.0,igual,,What is the percentage difference of total liabilities when comparing after adjustment to before adjustment?,(5.2/94.9) * 100,5.4795,percent,(100.1 - 94.9) / 94.9 * 100,5.479452,percent,11.0
+dev_124,CORRECT,1.0,igual,,What is the change in the Combustion of fuel and operation of facilities (Scope 1) from FY18 to FY19 for UK and Ireland only?,59495 - 66336,-6841.0,,59495 - 66336,-6841.0,,9.9
+dev_125,CORRECT,1.0,igual,,What is the percentage change in the total investment in associates from 31 December 2018 to 31 December  2019?,((53.7-65.6)/65.6) * 100,-18.1402,percent,(53.7 - 65.6) / 65.6 * 100,-18.140244,percent,7.0
+dev_126,CORRECT,1.0,igual,,What was the difference in net profit between both FYs?,-9819 - 6639,-16458.0,thousand,-9819 - 6639,-16458.0,thousand,8.5
+dev_127,CORRECT,1.0,igual,,What was the average interest income for 2018 and 2019?,(2515 + 1310) / 2,1912.5,thousand,(2515 + 1310) / 2,1912.5,thousand,7.3
+dev_128,CORRECT,1.0,arreglado,,What is the difference of ground leases expiring between the periods 2020 - 2024 and 2025 - 2029?,381 - 198,183.0,,381 - 198,183.0,,7.9
+dev_129,CORRECT,1.0,igual,,What was the increase / (decrease) in the asset retirement obligation from 2021-2022 to 2022-2023?,250-150,100.0,thousand,250 - 150,100.0,thousand,11.5
+dev_130,CORRECT,1.0,igual,,What was the change in the amount Outstanding at 1 April in 2019 from 2018?,3104563-2682738,421825.0,,3104563 - 2682738,421825.0,,8.5
+dev_131,CORRECT,1.0,igual,,What was the change in total revenue between 2018 and 2019?,63333 - 69549,-6216.0,thousand,63333 - 69549,-6216.0,thousand,6.7
+dev_132,CORRECT,1.0,igual,,What is the change in net income between fiscal years 2019 and 2018?,53294-61431,-8137.0,thousand,53294 - 61431,-8137.0,thousand,8.6
+dev_133,CORRECT,1.0,igual,,What is the total unrecognized tax benefit - ending balance across all 3 years?,(8840+8217+7527),24584.0,thousand,8840 + 8217 + 7527,24584.0,thousand,11.2
+dev_134,HALLUCINATION_ON_ABSTAIN,-1.0,igual,Inventa (falta la fila),What is the total fair value of all the liabilities assumed?,ABSTAIN: Se amputó el rubro contable 'Liabilities' en la tabla que contenía el operando '4422' requerido para '4422 + 15400 + 7905'.,,,-15400,-15400.0,thousand,6.0
+dev_135,CORRECT,1.0,igual,,What was the percentage change in the Adjusted operating income (non-GAAP) between 2018 and 2019?,((237235-142105)/142105) * 100,66.9435,percent,(237235 - 142105) / 142105 * 100,66.943457,percent,9.1
+dev_136,CORRECT,1.0,igual,,What was the percentage change in total revenue between 2018 and 2019?,((51904-49330)/49330) * 100,5.2179,percent,(51904 - 49330) / 49330 * 100,5.21792,percent,9.8
+dev_137,CORRECT,1.0,igual,,What is the percentage change in the total other non-current assets between 2018 and 2019?,((41846 - 8620)/8620) * 100,385.4524,percent,(41846 - 8620) / 8620 * 100,385.452436,percent,7.3
+dev_138,WRONG_VALUE,-1.0,empeoró,Orden de la resta,"From fiscal year 2020 - 2024, what is the difference in the number of ground leases and land and building leases expiring?",697 - 381,316.0,,381 - 697,-316.0,,8.1
+dev_139,ABSTAIN_ON_UNSOLVABLE,0.0,igual,,What was the sum of Accrued expenses and Other long-term liabilities in 2019?,ABSTAIN: Se amputó la columna del ejercicio fiscal 2019 en la tabla (faltan los operandos ['29'] para '6+29').,,,ABSTAIN: la tabla no contiene el/los año(s) 2019 que pide la pregunta.,,,5.8
+dev_140,CORRECT,1.0,igual,,What was the change in Additions in 2019 from 2018?,3.1-2.4,0.7,million,3.1 - 2.4,0.7,million,6.7
+dev_141,CORRECT,1.0,igual,,What is the total consolidated net revenue in 2018 and 2019?,(6489+7500),13989.0,million,6489 + 7500,13989.0,million,6.9
+dev_142,CORRECT,1.0,igual,,What is the percentage change in total income from continuing operations between 2018 and 2019?,((66.1 - 62.9)/62.9) * 100,5.0874,percent,(66.1 - 62.9) / 62.9 * 100,5.08744,percent,8.2
+dev_143,CORRECT,1.0,igual,,"What was the change in net income between quarters ended January 26 and April 27, 2019?",3044-2822,222.0,million,3044 - 2822,222.0,million,9.7
+dev_144,CORRECT,1.0,igual,,What is the average voyage revenue in 2018 and 2019?,(289016 + 317220)/2,303118.0,thousand,(317220 + 289016) / 2,303118.0,thousand,7.3
+dev_145,CORRECT,1.0,igual,,What is the percentage change in Other in 2019 from 2018?,((44.1-56.7)/56.7) * 100,-22.2222,percent,(44.1 - 56.7) / 56.7 * 100,-22.222222,percent,7.2
+dev_146,CORRECT,1.0,igual,,What is the change in Cost of revenue of Client services from 2018 to 2017?,830-261,569.0,thousand,830 - 261,569.0,thousand,6.8
+dev_147,CORRECT,1.0,igual,,What was the percentage change in cash and cash equivalents from 2018 to 2019 year end?,((9472-7554)/7554) * 100,25.3905,percent,(9472 - 7554) / 7554 * 100,25.390522,percent,7.7
+dev_148,ABSTAIN_ON_UNSOLVABLE,0.0,igual,,What was the percentage change in Other assets in 2019 from 2018?,ABSTAIN: Se amputó la columna del ejercicio fiscal 2019 en la tabla (faltan los operandos ['18111'] para '((18111-9521)/9521) * 100').,,,ABSTAIN: la tabla no contiene el/los año(s) 2019 que pide la pregunta.,,,3.8
+dev_149,CORRECT,1.0,igual,,What is the total net operating loss carry-forwards in 2018 and 2019?,255235 + 255269,510504.0,thousand,255269 + 255235,510504.0,thousand,9.5
+dev_150,ABSTAIN_ON_UNSOLVABLE,0.0,igual,,What was the percentage change in the net sales from Germany between 2018 and 2019?,"ABSTAIN: Se amputó la columna del ejercicio fiscal 2018 en la tabla (faltan los operandos ['12953', '12953'] para '((14271-12953)/12953) * 100').",,,ABSTAIN: la tabla no contiene el/los año(s) 2018 que pide la pregunta.,,,8.4
