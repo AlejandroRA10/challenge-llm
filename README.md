@@ -10,8 +10,17 @@ Repositorio del equipo para el **Challenge integrador** de *Desarrollo de Aplica
 | Qwen 2.5 7B en Colab T4, 150 casos — agente v1 (23/11) | +82 de 135 (108 correctas, ~7,5 s por caso) |
 | Qwen 2.5 7B en Colab T4, 150 casos — v1 + reglas del prompt (29/11) | **+95 de 135** (115 correctas, 0 errores de formato, 0 tiempos agotados, 8,4–10,4 s por caso en dos corridas). Auditor: medido, no mejora (+90), queda apagado |
 | Qwen 2.5 7B en Colab T4, 150 casos — partes 1 + 2 mergeadas (30/11) | **+101 de 135** |
-| **API Gemini 3.1 Flash Lite (Colab + túnel), 150 casos — partes 1 + 2** | **+115 de 135** (85%; 128 casos en la 1ª corrida y los 22 restantes en una 2ª, porque el server local se cayó a mitad de la 1ª: los 22 se corrieron de nuevo sin errores). Latencia avg 13,0 s · p50 6,3 s · p95 51,6 s · máx 63,1 s · 0 errores de formato |
+| Qwen 2.5 7B en Colab T4, 150 casos — + control de forma de la fórmula | **+108 de 135** (119 correctas, 20 abstenciones —14 irresolubles + 6 prudentes—, 11 errores, 0 tiempos agotados, 8,8 s por caso) |
+| **API Gemini 3.1 Flash Lite (Colab + túnel), 150 casos — partes 1 + 2** | **+115 de 135** (85%; 128 casos en la 1ª corrida y los 22 restantes en una 2ª, porque el server local se cayó a mitad de la 1ª: los 22 se corrieron de nuevo sin errores). Medido sobre `main` 24c09bd. Latencia avg 13,0 s · p50 6,3 s · p95 51,6 s · máx 63,1 s · 0 errores de formato |
 | **Calibración ciega en la plataforma (30 casos, 30/11)** | **+20.00 de 27** (49.862 tokens, 11,1 s por caso, 0 errores de esquema, 0 errores HTTP) |
+
+### Ramas del equipo
+
+| Rama | Qué aporta | PR |
+| --- | --- | --- |
+| `parte1-auditor` | **Parte 1** (reglas del prompt: +82 → +95) y **parte 2** (controles de código: +95 → +101), con el oráculo en +131 | mergeada en `main` (24c09bd) |
+| `parte1-mejoras` | Control de forma de la fórmula según la pregunta (+101 → +108 con Qwen) | #3 |
+| `parte3-infra` | **Parte 3**: notebook de Colab con modo API, guía de la plataforma y resultados | #4 |
 
 Detalle de los errores y mejoras propuestas: [`RESULTADOS_PRUEBA.md`](RESULTADOS_PRUEBA.md). Cómo está armado y cómo correrlo: [`EQUIPO.md`](EQUIPO.md).
 
