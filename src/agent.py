@@ -29,6 +29,7 @@ try:
         detect_scale_hint,
         inspect_table,
         missing_question_years,
+        parse_number,
         review_answer,
         safe_calculate,
         search_notes,
@@ -42,6 +43,7 @@ except ImportError:  # ejecución como script dentro de src/
         detect_scale_hint,
         inspect_table,
         missing_question_years,
+        parse_number,
         review_answer,
         safe_calculate,
         search_notes,
@@ -271,6 +273,60 @@ def _audit(case: CaseInput, run: _Run, table_view: str, notes_view: str, scale_h
     return new_expr, None
 
 
+# --------------------------------------------------------------------------------------------
+# Parte 1 (mejora del 30/11): controles de la FORMA de la fórmula según lo que pide la pregunta.
+# Atacan errores de la Parte 1 que el prompt solo no corrige (Qwen ignora la regla):
+#   - "percentage of X in Y" (sin change)    -> a / b * 100, nunca una resta   (dev_105)
+#   - "average" (sin "percentage")           -> promedio, nunca * 100          (dev_077)
+#   - "absolute percentage change"           -> resta simple, sin dividir       (dev_050)
+#   - "change ... from/between AÑO1 and AÑO2" -> año más reciente menos el más viejo (dev_094)
+# Se suman a los controles de la Parte 2 (mismo reintento único; si sigue mal, ABSTAIN).
+# Validado: con la fórmula correcta de los 150 casos ningún control salta.
+# --------------------------------------------------------------------------------------------
+_YEAR_IN_CELL = re.compile(r"(?<!\d)(?:19|20)\d\d(?!\d)")
+_CHANGE_WORDS = re.compile(r"\b(change|increase|decrease|growth|grew|declin\w*|variation)\b", re.I)
+
+
+def _operand_year(value: float, table: list[list[str]]) -> int | None:
+    """Año de la columna de donde sale un número: busca la celda y sube por la misma columna hasta
+    la fila más cercana que tenga un año (sirve para sub-tablas con su propio encabezado)."""
+    for i, row in enumerate(table):
+        for j, cell in enumerate(row):
+            pv = parse_number(cell)
+            if pv is None or abs(pv - value) > 1e-9 or _YEAR_IN_CELL.fullmatch(str(cell).strip() or "x"):
+                continue
+            for k in range(i - 1, -1, -1):
+                if j < len(table[k]):
+                    ys = _YEAR_IN_CELL.findall(str(table[k][j]))
+                    if len(ys) == 1:
+                        return int(ys[0])
+            return None
+    return None
+
+
+def formula_shape_problems(question: str, expression: str, table: list[list[str]]) -> list[str]:
+    q = question or ""
+    expr = clean_expression(expression)
+    problems: list[str] = []
+    is_change = bool(_CHANGE_WORDS.search(q))
+    if re.search(r"\bpercentage of\b.+\b(in|of)\b", q, re.I) and not is_change and "-" in expr.lstrip("-"):
+        problems.append("the question asks for the percentage that a part represents of a total: "
+                        "use part / total * 100, not a subtraction")
+    if re.search(r"\b(average|mean)\b", q, re.I) and not re.search(r"percent", q, re.I) and re.search(r"\*\s*100\b", expr):
+        problems.append("the question asks for an average of the values: (v1 + v2 + ...) / n, without * 100")
+    if re.search(r"\babsolute (percentage )?change\b", q, re.I) and "/" in expr:
+        problems.append("'absolute change' of values that are already percentages is a plain subtraction "
+                        "(later - earlier), without dividing")
+    years = sorted(set(_YEAR_IN_CELL.findall(q)))
+    m = re.fullmatch(r"\(?\s*(-?\d+(?:\.\d+)?)\s*-\s*\(?(-?\d+(?:\.\d+)?)\)?\s*\)?(\s*/.*)?", expr)
+    if is_change and len(years) == 2 and m and not re.search(r"\bdifference between\b", q, re.I):
+        y1, y2 = _operand_year(float(m.group(1)), table), _operand_year(float(m.group(2)), table)
+        if y1 and y2 and y1 < y2:
+            problems.append(f"the subtraction is inverted: {m.group(1)} is from {y1} and {m.group(2)} is from {y2}; "
+                            "a change between years is later - earlier")
+    return problems
+
+
 def solve(case: CaseInput) -> CaseOutput:
     start = time.monotonic()
     run = _Run()
@@ -336,7 +392,8 @@ def solve(case: CaseInput) -> CaseOutput:
 
     # 3c. Controles de código (Parte 2, src/tools.review_answer): columna del año pedido, filas
     #     enumeradas en la pregunta y agregados con un solo número. Un reintento; si sigue mal, ABSTAIN.
-    problems = review_answer(case.question, expression, case.table, case.paragraphs)
+    problems = (review_answer(case.question, expression, case.table, case.paragraphs)
+                + formula_shape_problems(case.question, expression, case.table))
     run.step("review_answer", {"expression": expression}, "OK" if not problems else f"PROBLEMAS: {problems}")
     if problems and time.monotonic() - start < TIME_BUDGET_S / 2:
         messages += [
@@ -353,7 +410,8 @@ def solve(case: CaseInput) -> CaseOutput:
             return _abstain(case, run, str(answer.get("reason") or "el modelo se abstuvo al corregir."))
         expression = str(answer["expression"])
         grounded, missing = verify_operands_grounded_in_evidence(expression, case.table, case.paragraphs)
-        problems = review_answer(case.question, expression, case.table, case.paragraphs)
+        problems = (review_answer(case.question, expression, case.table, case.paragraphs)
+                    + formula_shape_problems(case.question, expression, case.table))
         if not grounded:
             problems.append(f"operandos sin respaldo: {missing}")
         run.step("review_answer", {"expression": expression}, "OK" if not problems else f"PROBLEMAS: {problems}")
