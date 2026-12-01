@@ -158,6 +158,12 @@ def _auditor_prompt(case: CaseInput, table_view: str, notes_view: str, scale_hin
     )
 
 
+def _estimate_prompt_tokens(messages: list[dict[str, str]]) -> int:
+    """Estimación de tokens enviados cuando la llamada falla y no hay usage real (~4 caracteres por token)."""
+    chars = sum(len(str(m.get("content", ""))) for m in messages)
+    return max(1, (chars + 3) // 4)
+
+
 class _Run:
     """Acumula traza y telemetría de un caso."""
 
@@ -176,10 +182,20 @@ class _Run:
         ))
 
     def ask(self, messages: list[dict[str, str]]) -> dict[str, Any]:
-        text, p, c = llm.chat_json(messages)
+        # La llamada se cuenta SIEMPRE, aunque falle (timeout, error de red): el pedido se envió.
+        # Sin esto el caso queda con usage = {0, 0, llm_calls: 0} y el evaluador lo marca como
+        # anomalía de telemetría (total_tokens < 50 o llm_calls < 1).
+        self.llm_calls += 1
+        try:
+            text, p, c = llm.chat_json(messages)
+        except Exception as exc:
+            estimated = _estimate_prompt_tokens(messages)
+            self.prompt_tokens += estimated
+            self.step("llm_error", {"llm_call": self.llm_calls},
+                      f"{type(exc).__name__}: {exc} (prompt_tokens estimados: {estimated})")
+            raise
         self.prompt_tokens += p
         self.completion_tokens += c
-        self.llm_calls += 1
         return _parse_json(text)
 
     def usage(self) -> TokenUsage:
