@@ -6,7 +6,7 @@ Un único punto de entrada, `chat_json(messages)`, que elige el proveedor según
   - Track Colab / Open-Weight: RUNTIME_ENV=colab y LOCAL_MODEL_PATH=<ruta .gguf>
       -> llama-cpp-python en la GPU T4 (n_gpu_layers=-1). Lo exporta la Celda 3 del notebook.
   - Track Cloud (API): DEFAULT_MODEL=<proveedor/modelo> + la API key en .env
-      -> LiteLLM. Ejemplos: gemini/gemini-2.5-flash (GEMINI_API_KEY),
+      -> LiteLLM. Ejemplos: gemini/gemini-3.1-flash-lite (GEMINI_API_KEY),
          openai/gpt-4.1-mini (OPENAI_API_KEY), anthropic/claude-haiku-4-5 (ANTHROPIC_API_KEY).
   - Pruebas sin modelo: set_mock(funcion) reemplaza al LLM (lo usa scripts/test_offline.py).
 
@@ -48,7 +48,7 @@ def provider_name() -> str:
         return "mock"
     if os.getenv("LOCAL_MODEL_PATH") and os.getenv("RUNTIME_ENV", "local") == "colab":
         return f"local:{os.getenv('LOCAL_MODEL_NAME', os.path.basename(os.getenv('LOCAL_MODEL_PATH', '')))}"
-    return os.getenv("DEFAULT_MODEL", "gemini/gemini-2.5-flash")
+    return os.getenv("DEFAULT_MODEL", "gemini/gemini-3.1-flash-lite")
 
 
 # --------------------------------------------------------------------------------------------
@@ -111,7 +111,7 @@ def _respect_rpm() -> None:
 def _chat_cloud(messages: Messages, max_tokens: int) -> LLMResult:
     import litellm  # import diferido: no hace falta en el track Colab
 
-    model = os.getenv("DEFAULT_MODEL", "gemini/gemini-2.5-flash")
+    model = os.getenv("DEFAULT_MODEL", "gemini/gemini-3.1-flash-lite")
     last_error: Exception | None = None
     for attempt in range(3):
         _respect_rpm()

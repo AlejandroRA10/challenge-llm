@@ -113,3 +113,33 @@ no está en la evidencia (0 errores evitados, 2 aciertos perdidos).
 
 **Riesgo:** los controles se ajustaron con estos 150 casos. Se diseñaron para no marcar ninguna fórmula
 correcta, pero la calibración (30 casos ocultos) es la prueba real.
+
+# Parte 1 — controles de forma de la fórmula (30/11/2026)
+
+`formula_shape_problems` en `src/agent.py` (paso 3c, junto a `review_answer` de la Parte 2): si la forma de la
+fórmula no coincide con lo que pide la pregunta, el modelo recibe el problema y tiene un reintento; si sigue mal, ABSTAIN.
+
+| Control | Qué marca |
+| --- | --- |
+| "percentage of X in/of Y" (sin palabras de cambio) | una resta → pide parte / total × 100 |
+| "average" / "mean" sin "percent" | un `* 100` → promedio sin × 100 |
+| "absolute (percentage) change" | una división → resta simple |
+| cambio entre dos años, `a - b` | `a` del año anterior y `b` del posterior → año reciente − año anterior |
+
+Medido con Qwen 2.5 7B en Colab T4, 150 casos, mismo script que `main`:
+
+| Versión | Neto | Correctas | Abstenciones | Errores | s por caso |
+| --- | --- | --- | --- | --- | --- |
+| `main` 24c09bd (Partes 1 + 2) | +101 | 116 | 19 | 15 | 8,3 |
+| `parte1-mejoras` df9e572 | **+108** | 119 | 20 (14 irresolubles + 6 prudentes) | 11 | 8,8 (máx 20,6) |
+
+Caso por caso cambian solo 4, todos para mejor: dev_105, dev_050 y dev_094 pasan de error a correcto (el reintento
+corrige la fórmula) y dev_077 pasa de error a abstención. Ninguno empeora. Test offline: +131 (ninguna fórmula
+correcta del dev_set queda marcada). CSV y JSON de las dos corridas: Drive del grupo, carpeta Challenge.
+
+# Telemetría (30/11/2026)
+
+En la calibración #3 salieron 2 casos con "anomalía de telemetría": si la llamada al LLM fallaba (timeout o red),
+`_Run.ask` no la contaba y el caso salía con `usage = {0, 0, llm_calls: 0}`. Ahora la llamada se cuenta siempre y,
+si falla, se suman los `prompt_tokens` estimados (~4 caracteres por token) con un paso `llm_error` en la traza.
+Timeout simulado: antes 0 llamadas y 0 tokens; ahora 1 llamada y 1.232 tokens, sin anomalía (PR #5).

@@ -27,7 +27,7 @@ Repositorio del equipo para el **Challenge integrador** de *Desarrollo de Aplica
 
 | Integrante | Parte | Qué aportó (según commits y PRs) |
 | --- | --- | --- |
-| **Carolina Bravo** | Parte 1 — prompt, auditor y controles de forma | Reglas del prompt (+82 → +95 con Qwen, 2 corridas), auditor LLM-as-judge medido (+76 original, +90 arreglado: queda apagado), análisis de los 150 casos, `formula_shape_problems` en `src/agent.py` (+101 → +108, PR #3) y conteo de la llamada al LLM aunque falle (anomalías de telemetría de la calibración #3, PR #5) |
+| **Carolina Bravo** | Base del agente + Parte 1 — prompt, auditor y controles de forma | **Base del equipo:** Starter Kit integrado y agente v1 completo (herramientas de `src/tools.py`, flujo de `src/agent.py`, conexión con el modelo en `src/llm.py`, servidor y `scripts/test_offline.py`): +82 con Qwen, +129 sin modelo. **Parte 1:** reglas del prompt (+82 → +95 con Qwen, 2 corridas), auditor LLM-as-judge medido (+76 original, +90 arreglado: queda apagado), análisis de los 150 casos, `formula_shape_problems` en `src/agent.py` (+101 → +108, PR #3) y conteo de la llamada al LLM aunque falle (anomalías de telemetría de la calibración #3, PR #5) |
 | **Alejandro Ruiz** | Parte 2 — controles de código | `review_answer` en `src/tools.py` (columna del año, filas enumeradas, agregados con un solo número, escala en millones): +95 → +101 con Qwen, oráculo +129 → +131 (PR #2) |
 | **Sol Parada** | Parte 3 — Colab y plataforma | Registro del equipo en la plataforma, notebook `Challenge_Parte3_Colab_Plataforma.ipynb` con modo API, comparación de 8 modelos Gemini, calibración ciega #3 (+20 de 27) y diagnóstico de la anomalía de telemetría (PR #4) |
 
