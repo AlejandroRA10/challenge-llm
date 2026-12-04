@@ -132,8 +132,8 @@ devolver el JSON. `gemini-3.1-flash-lite` es el más estable para el track API.
 | Corrida | Track | Puntaje | Tokens | Latencia |
 | :--- | :--- | :--- | :--- | :--- |
 | #3 (30/11) | Colab Open-Weight | +20.00 / +27 | 49.862 | 11,1 s por caso |
-| #4 (04/12) | API Propietaria (Cloud) | **+22.00 / +27** — **#1** | 53.217 | 9,0 s por caso |
-| #5 (04/12) | Colab Open-Weight | **+22.00 / +27** — **#1** | 53.217 | 8,3 s por caso |
+| #8 (04/12) | API Propietaria (Cloud) | **+22.00 / +27** — **#1** | 53.217 | 9,0 s por caso |
+| #9 (04/12) | Colab Open-Weight | **+22.00 / +27** — **#1** | 53.217 | 8,3 s por caso |
 
 **Dónde estamos**: **#1 en los dos tracks** (Grupo 2 en Open-Weight: +20,00 · Grupo 3 en Cloud: +20,00).
 Quedan **9 de 10** calibraciones por track: gastarlas solo cuando haya un cambio real medido.
@@ -180,11 +180,25 @@ Con el techo del oráculo en **+131**, al agente final le quedan **15 puntos** p
 
 - Hay **1 intento oficial por track habilitado** → con los dos tracks, **2 intentos** (uno en
   Open-Weight y otro en API Propietaria).
-- 100 casos ≈ 15-20 min de corrida: hay que tener el **túnel estable** y el botón **▶️ Reanudar**
-  a mano. Con p95 de 33 s y máximo de 55 s, ningún caso llegó a los 90 s, pero conviene no mover
-  nada durante la corrida.
-- Desde el **PC** el túnel viene probado (2 calibraciones, 0 errores HTTP) y desde **Colab** con el
-  notebook de este repo (modo API, sin GPU T4).
+- 100 casos ≈ 15-20 min de corrida. Con p95 de 33 s y máximo de 55 s, ningún caso llegó a los 90 s
+  en las calibraciones, pero el riesgo real es que **se caiga el túnel**.
+
+> ⚠️ **Lo más importante antes de empezar**: la plataforma guarda **una URL por track**, y cada
+> túnel de `trycloudflare.com` **muere cuando se apaga el runtime de Colab o la PC**. La URL que
+> quedó guardada en el track Open-Weight es la de la sesión de Colab de la corrida #9, que ya está
+> caída. Si se corre la final con esa URL, el pre-vuelo falla y **el intento se pierde** (no hay
+> segundo intento por track).
+
+Checklist de la final:
+
+1. Levantar el servidor (`uvicorn src.server:app --port 8000`) **y** el túnel
+   (`python scripts/start_tunnel.py` en la PC, o Celda 6 en Colab).
+2. Verificar `<URL>/health` en el navegador → tiene que decir `"status": "ok"`.
+3. En **Mi Equipo**, elegir el track y **pegar la URL nueva** (el campo se vacía al cambiar de
+   track): el pre-vuelo confirma que la URL responde antes de consumir el intento.
+4. **No cerrar** la sesión de Colab ni apagar la PC hasta que terminen los 100 casos.
+5. Durante la corrida, vigilar los logs del servidor. Si el túnel se cae, la corrida queda
+   `interrupted` **sin penalización** → renovar el túnel, pegar la URL nueva y **▶️ Reanudar**.
 
 ### Seguridad (regla del equipo)
 
@@ -195,8 +209,17 @@ Con el techo del oráculo en **+131**, al agente final le quedan **15 puntos** p
 ### Verificación antes de subir cambios
 
 ```bash
-python scripts/test_offline.py     # debe dar +131
+python scripts/test_offline.py     # debe dar +131 (oráculo: todo lo que no es el modelo)
+
+# Medir cambios de src/ SIN GPU y SIN gastar cuota de API: reproduce las fórmulas
+# reales de una corrida y las pasa por los controles actuales.
+python scripts/test_offline.py --replay resultados/casos150_b8303c1.csv
 ```
+
+El `--replay` es la forma rápida de medir un cambio de `src/tools.py` o `src/agent.py` sin
+encender la T4 de Colab ni llamar a la API: repite las fórmulas que ya produjo el modelo y las
+pasa por los controles de código, así se ve al instante si el control nuevo aprueba casos que antes marcaba como
+incorrectos, o al revés.
 
 ---
 
