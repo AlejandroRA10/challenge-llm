@@ -11,8 +11,9 @@ Repositorio del equipo para el **Challenge integrador** de *Desarrollo de Aplica
 | Qwen 2.5 7B en Colab T4, 150 casos — v1 + reglas del prompt (29/11) | **+95 de 135** (115 correctas, 0 errores de formato, 0 tiempos agotados, 8,4–10,4 s por caso en dos corridas). Auditor: medido, no mejora (+90), queda apagado |
 | Qwen 2.5 7B en Colab T4, 150 casos — partes 1 + 2 mergeadas (30/11) | **+101 de 135** |
 | Qwen 2.5 7B en Colab T4, 150 casos — + control de forma de la fórmula | **+108 de 135** (119 correctas, 20 abstenciones —14 irresolubles + 6 prudentes—, 11 errores, 0 tiempos agotados, 8,8 s por caso) |
-| **API Gemini 3.1 Flash Lite (Colab + túnel), 150 casos — partes 1 + 2** | **+115 de 135** (85%; 128 casos en la 1ª corrida y los 22 restantes en una 2ª, porque el server local se cayó a mitad de la 1ª: los 22 se corrieron de nuevo sin errores). Medido sobre `main` 24c09bd. Latencia avg 13,0 s · p50 6,3 s · p95 51,6 s · máx 63,1 s · 0 errores de formato |
-| **Calibración ciega en la plataforma (30 casos, 30/11)** | **+20.00 de 27** (49.862 tokens, 11,1 s por caso, 0 errores de esquema, 0 errores HTTP) |
+| **API Gemini 3.1 Flash Lite (Colab + túnel), 150 casos — agente final** | **+116 de 135** (86%; 0 errores de formato, **0 anomalías de telemetría**; latencia avg 6,1 s · p50 3,0 s · p95 18,2 s · máx 34,3 s, **ningún caso >45 s**; tabla 96,7% · tabla+notas 88,8%) |
+| **Calibración ciega — track Colab Open-Weight (30 casos, 04/12)** | **+22.00 de 27** — **#1 del track** (23 ok, 6 abst, 1 error, 0 de esquema, 0 anomalías; 53.217 tokens, 8,3 s por caso) |
+| **Calibración ciega — track API Propietaria (30 casos, 04/12)** | **+22.00 de 27** — **#1 del track** (23 ok, 6 abst, 1 error, 0 de esquema, 0 anomalías; 53.217 tokens, 9,0 s por caso) |
 
 ### Ramas del equipo
 
@@ -20,7 +21,7 @@ Repositorio del equipo para el **Challenge integrador** de *Desarrollo de Aplica
 | --- | --- | --- |
 | `parte1-auditor` | **Parte 1** (reglas del prompt: +82 → +95) y **parte 2** (controles de código: +95 → +101), con el oráculo en +131 | mergeada en `main` (24c09bd) |
 | `parte1-mejoras` | Control de forma de la fórmula según la pregunta (+101 → +108 con Qwen) | #3, mergeada en `main` |
-| `parte3-infra` | **Parte 3**: notebook de Colab con modo API, guía de la plataforma y resultados | #4, mergeada en `main` |
+| `parte3-infra` | **Parte 3**: notebook de Colab con modo API, guía de la plataforma y resultados | #4 y #8, mergeadas en `main` |
 | `fix-telemetria` | La llamada al LLM se cuenta aunque falle (anomalías de telemetría de la calibración #3) | #5, mergeada en `main` |
 
 ### Qué hizo cada uno
@@ -29,7 +30,7 @@ Repositorio del equipo para el **Challenge integrador** de *Desarrollo de Aplica
 | --- | --- | --- |
 | **Carolina Bravo** | Base del agente + Parte 1 — prompt, auditor y controles de forma | **Base del equipo:** Starter Kit integrado y agente v1 completo (herramientas de `src/tools.py`, flujo de `src/agent.py`, conexión con el modelo en `src/llm.py`, servidor y `scripts/test_offline.py`): +82 con Qwen, +129 sin modelo. **Parte 1:** reglas del prompt (+82 → +95 con Qwen, 2 corridas), auditor LLM-as-judge medido (+76 original, +90 arreglado: queda apagado), análisis de los 150 casos, `formula_shape_problems` en `src/agent.py` (+101 → +108, PR #3) y conteo de la llamada al LLM aunque falle (anomalías de telemetría de la calibración #3, PR #5) |
 | **Alejandro Ruiz** | Parte 2 — controles de código | `review_answer` en `src/tools.py` (columna del año, filas enumeradas, agregados con un solo número, escala en millones): +95 → +101 con Qwen, oráculo +129 → +131 (PR #2) |
-| **Sol Parada** | Parte 3 — Colab y plataforma | Registro del equipo en la plataforma, notebook `Challenge_Parte3_Colab_Plataforma.ipynb` con modo API, comparación de 8 modelos Gemini, calibración ciega #3 (+20 de 27) y diagnóstico de la anomalía de telemetría (PR #4) |
+| **Sol Parada** | Parte 3 — Colab y plataforma | Registro del equipo en la plataforma (`Grupo 1 - UTN FRSR`, `grupo-1-utn-frsr-deae`) y calibraciones en **los dos tracks**: **+22,00 / +27 en Colab Open-Weight y +22,00 / +27 en API Propietaria, #1 en ambos**. Notebook `Challenge_Parte3_Colab_Plataforma.ipynb` con modo API (Gemini por Colab Secrets, sin GPU T4), comparación de 8 modelos Gemini (`gemini-3.1-flash-lite` = +116 / 135 en los 150 casos), diagnóstico de la anomalía de telemetría (PR #4), instalación del túnel en el PC como plan B y documentación completa de la plataforma en el README |
 
 Detalle de los errores y mejoras propuestas: [`RESULTADOS_PRUEBA.md`](RESULTADOS_PRUEBA.md). Cómo está armado y cómo correrlo: [`EQUIPO.md`](EQUIPO.md).
 
@@ -80,9 +81,16 @@ En **modo API** se saltan las celdas 2 y 3 y **no hace falta GPU T4** (alcanza c
 el modelo corre en la API de Google y el notebook solo levanta el servidor y el túnel. La celda 2b
 también borra `LOCAL_MODEL_PATH`, para que una sesión anterior con el GGUF cargado no se cuelgue.
 
+**Orden de ejecución**: `1 → (2 y 3 solo en modo GGUF) → 2b → 4 → 5 → 6`. La celda 4 tiene que correr
+antes que la 6 (si no, el server no está levantado y el túnel no sirve para nada).
+
 > **En Colab no se desarrolla** (`AGENTS.md` §3.1): el código se edita en el PC, se sube a GitHub y
 > Colab lo baja con `git pull` (celda 4). La celda 2b no es "desarrollar": configura el runtime, que
 > es lo que recomienda `docs/GUIA_TRACK_COLAB.md` (línea 132) para correr con API desde Colab.
+
+> **La celda 6 busca el repo** en `/content/team-repo` y, si no está, en el directorio actual: no
+> depende de que la celda 1 se haya ejecutado en esa sesión (si se reinicia el runtime de Colab,
+> `ModuleNotFoundError: No module named 'scripts'` ya no aparece).
 
 ### Modelo: cuál usar y por qué
 
@@ -123,30 +131,60 @@ devolver el JSON. `gemini-3.1-flash-lite` es el más estable para el track API.
 
 | Corrida | Track | Puntaje | Tokens | Latencia |
 | :--- | :--- | :--- | :--- | :--- |
-| #3 (30 casos ciegos) | Colab Open-Weight | **+20.00 / +27** | 49.862 | 11,1 s por caso |
+| #3 (30/11) | Colab Open-Weight | +20.00 / +27 | 49.862 | 11,1 s por caso |
+| #4 (04/12) | API Propietaria (Cloud) | **+22.00 / +27** — **#1** | 53.217 | 9,0 s por caso |
+| #5 (04/12) | Colab Open-Weight | **+22.00 / +27** — **#1** | 53.217 | 8,3 s por caso |
+
+**Dónde estamos**: **#1 en los dos tracks** (Grupo 2 en Open-Weight: +20,00 · Grupo 3 en Cloud: +20,00).
+Quedan **9 de 10** calibraciones por track: gastarlas solo cuando haya un cambio real medido.
+
+> Las dos calibraciones dieron **exactamente +22,00 con los mismos 23 ok / 6 abst / 1 error y los
+> mismos 53.217 tokens**: la plataforma usa **los mismos 30 casos ciegos** en los dos tracks y, con
+> `temperature=0`, el agente es determinista. El puntaje es reproducible y cualquier mejora se ve
+> al instante en la próxima corrida.
 
 **Cómo se corre una calibración**
 
 1. Celda 6 → copiar la URL `https://xxxx.trycloudflare.com` y verificar `<URL>/health` en el navegador.
-2. Plataforma → **Ingresar** (email de un integrante + API Key `utn_...`) → **Mi Equipo** → pegá la
-   URL **base** (sin `/solve` y sin `/health`) → **🧪 Ejecutar Calibración (30 casos)**.
-3. Entre corridas hay un **cooldown de 600 s**. Si se cae el túnel, la corrida queda `interrupted`
+2. **Esperar 20-30 s**: el dominio recién creado tarda en propagar por DNS. Si el pre-vuelo falla,
+   **no se descuenta ninguna calibración**: se espera y se reintenta.
+3. Plataforma → **Ingresar** (email de un integrante + API Key `utn_...`) → **Mi Equipo** → elegí el
+   **track** → pegá la URL **base** (sin `/solve` y sin `/health`) → **🧪 Ejecutar Calibración (30 casos)**.
+   💡 Cada track guarda su propia URL: al cambiar de track el campo se borra, hay que pegarla de nuevo.
+4. Entre corridas hay un **cooldown de 600 s**. Si se cae el túnel, la corrida queda `interrupted`
    **sin penalización**: se renueva el túnel y se usa **▶️ Reanudar** (2 reanudaciones por corrida).
-4. Quedan **9 de 10** calibraciones: gastarlas solo cuando haya un cambio real medido.
 
-**Diagnóstico de la corrida #3 → qué corregir y en qué archivo**
+**Diagnóstico de las corridas del 04/12 → qué corregir y en qué archivo**
 
-| Hallazgo | Dónde se arregla |
-| :--- | :--- |
-| 2 casos con anomalía de telemetría | `src/agent.py` / `src/llm.py` (parte 1) |
-| 5 casos de abstención cautelosa (se dejaron puntos sobre la mesa) | `src/tools.py` (parte 2) |
-| 1 caso con `scale` incorrecto | `src/tools.py` (parte 2) |
+| Hallazgo | Impacto | Dónde se arregla |
+| :--- | :--- | :--- |
+| 3 casos de abstención cautelosa | **−3,0 pts** | `src/tools.py` (parte 2) |
+| 1 caso con `magnitude_10x` (escala) | **−2,0 pts** | `src/tools.py` (parte 2) |
+| 1 caso con signo invertido | −1,0 pt | `src/agent.py` (parte 1) |
+| 0 anomalías de telemetría (fix de la parte 1 aplicado) ✅ | — | — |
+| 0 casos >45 s (p95 33 s) ✅ | — | — |
 
-**Causa de la anomalía de telemetría** (reproducida en local: 1 de cada 22 casos): cuando la llamada
-al LLM falla (timeout o error de red), `llm.chat_json` lanza excepción y `run.ask()` no llega a
-contar la llamada → el agente se abstiene con `usage = {prompt_tokens: 0, completion_tokens: 0,
-llm_calls: 0}` y el evaluador lo marca como anomalía (`total_tokens < 50 or llm_calls < 1`).
-No afecta el puntaje del caso (abstención = 0 puntos) pero ensucia el diagnóstico.
+**Los 12 casos que todavía fallan** (150 casos de `dev_set.json`, agente final + Gemini):
+
+| Casos | Categoría | Puntos |
+| :--- | :--- | :--- |
+| `dev_015`, `dev_026`, `dev_036`, `dev_065`, `dev_090` | extracción de operandos / fórmula | −10,0 |
+| `dev_040`, `dev_054`, `dev_103`, `dev_109` | abstención cautelosa (se abstain en casos resolubles) | −4,0 |
+| `dev_043` | signo invertido (resta al revés) | −2,0 |
+| `dev_091` | escala `thousand` vs `percent` (ruido conocido del dataset) | −2,0 |
+| `dev_134` | respondió SOLVED en un caso sin respuesta | −1,0 |
+
+Con el techo del oráculo en **+131**, al agente final le quedan **15 puntos** por ganar.
+
+### Fase final (cuando la cátedra la abra)
+
+- Hay **1 intento oficial por track habilitado** → con los dos tracks, **2 intentos** (uno en
+  Open-Weight y otro en API Propietaria).
+- 100 casos ≈ 15-20 min de corrida: hay que tener el **túnel estable** y el botón **▶️ Reanudar**
+  a mano. Con p95 de 33 s y máximo de 55 s, ningún caso llegó a los 90 s, pero conviene no mover
+  nada durante la corrida.
+- Desde el **PC** el túnel viene probado (2 calibraciones, 0 errores HTTP) y desde **Colab** con el
+  notebook de este repo (modo API, sin GPU T4).
 
 ### Seguridad (regla del equipo)
 
