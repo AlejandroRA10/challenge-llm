@@ -11,7 +11,7 @@ Repositorio del equipo para el **Challenge integrador** de *Desarrollo de Aplica
 | Qwen 2.5 7B en Colab T4, 150 casos — v1 + reglas del prompt (29/11) | **+95 de 135** (115 correctas, 0 errores de formato, 0 tiempos agotados, 8,4–10,4 s por caso en dos corridas). Auditor: medido, no mejora (+90), queda apagado |
 | Qwen 2.5 7B en Colab T4, 150 casos — partes 1 + 2 mergeadas (30/11) | **+101 de 135** |
 | Qwen 2.5 7B en Colab T4, 150 casos — + control de forma de la fórmula | **+108 de 135** (119 correctas, 20 abstenciones —14 irresolubles + 6 prudentes—, 11 errores, 0 tiempos agotados, 8,8 s por caso) |
-| **API Gemini 3.1 Flash Lite (Colab + túnel), 150 casos — agente final** | **+116 de 135** (86%; 0 errores de formato, **0 anomalías de telemetría**; latencia avg 6,1 s · p50 3,0 s · p95 18,2 s · máx 34,3 s, **ningún caso >45 s**; tabla 96,7% · tabla+notas 88,8%) |
+| **API Gemini 3.1 Flash Lite (Colab + túnel), 150 casos — agente final** | **+120 de 135** (89%; 0 errores de formato, **0 anomalías de telemetría**; latencia avg 6,2 s · p50 1,8 s · p95 37,7 s · máx 47,1 s, 2 casos >45 s; tabla 98,4% · tabla+notas 89,9%) |
 | **Calibración ciega — track Colab Open-Weight (30 casos, 04/12)** | **+22.00 de 27** — **#1 del track** (23 ok, 6 abst, 1 error, 0 de esquema, 0 anomalías; 53.217 tokens, 8,3 s por caso) |
 | **Calibración ciega — track API Propietaria (30 casos, 04/12)** | **+22.00 de 27** — **#1 del track** (23 ok, 6 abst, 1 error, 0 de esquema, 0 anomalías; 53.217 tokens, 9,0 s por caso) |
 
@@ -23,6 +23,8 @@ Repositorio del equipo para el **Challenge integrador** de *Desarrollo de Aplica
 | `parte1-mejoras` | Control de forma de la fórmula según la pregunta (+101 → +108 con Qwen) | #3, mergeada en `main` |
 | `parte3-infra` | **Parte 3**: notebook de Colab con modo API, guía de la plataforma y resultados | #4 y #8, mergeadas en `main` |
 | `fix-telemetria` | La llamada al LLM se cuenta aunque falle (anomalías de telemetría de la calibración #3) | #5, mergeada en `main` |
+| `parte2-techo` | **Parte 2**: año por saldo inicial, filas con la misma fecha y escala de razón × 100 → oráculo +131 → **+134** | #12, mergeada en `main` |
+| `parte1-casos-gemini` | **Parte 1**: total de la misma columna (`dev_015`) y promedio de gastos positivo (`dev_043`) | #11, mergeada en `main` |
 
 ### Qué hizo cada uno
 
@@ -121,6 +123,24 @@ devolver el JSON. `gemini-3.1-flash-lite` es el más estable para el track API.
 | `AUDITOR` | opcional | `1` enciende el auditor de la parte 1 (por defecto `0`: medido, no mejora) |
 | `LLM_TIMEOUT` | opcional | timeout de cada llamada al LLM en segundos (por defecto `40`). Un caso que pase los 90 s puntúa `0.0` (no `-1.5`): el agente nunca devuelve un esquema inválido |
 
+### Túneles: Cloudflare, ngrok y serveo
+
+La plataforma (servidor remoto) tiene que **alcanzar nuestro `/solve`** → hace falta una URL pública.
+Hay tres opciones y la primera se cae sola:
+
+| Opción | Cómo | Pros | Contras |
+| :--- | :--- | :--- | :--- |
+| **ngrok** (recomendada) | `ngrok config add-authtoken <TOKEN>` (una vez) y `ngrok http 8000` | URL estable, no la mata Cloudflare, no hay límite de creación | Hay que tener cuenta (gratis) |
+| Cloudflare *quick tunnel* | `python scripts/start_tunnel.py` (o la Celda 6 del notebook) | Gratis y sin cuenta | **Devuelve `HTTP 429`** si se crean muchos túneles, y **Cloudflare los mata solos** (nos pasó: el del PC murió y el de Colab no se pudo crear) |
+| serveo | `ssh -R 80:localhost:8000 serveo.net` | Sin cuenta ni instalación | A veces se cae |
+
+💡 Si abrís una URL de **ngrok** en el navegador vas a ver su página de aviso: **no es un error**, es
+ngrok pidiéndote que confirmes la visita. El Evaluador Remoto (que usa `httpx`) recibe el JSON
+perfecto, y por eso el pre-vuelo y los `POST /solve` funcionan.
+
+> El token de ngrok **nunca va al repo**: se guarda en `%LOCALAPPDATA%\ngrok\ngrok.yml` (fuera del
+> proyecto) con `ngrok config add-authtoken`.
+
 ### Plataforma de evaluación
 
 - **URL**: <http://35.254.103.29/> · **Código de invitación**: `UTN-AIENG-2026-DYT7`
@@ -164,17 +184,18 @@ Quedan **9 de 10** calibraciones por track: gastarlas solo cuando haya un cambio
 | 0 anomalías de telemetría (fix de la parte 1 aplicado) ✅ | — | — |
 | 0 casos >45 s (p95 33 s) ✅ | — | — |
 
-**Los 12 casos que todavía fallan** (150 casos de `dev_set.json`, agente final + Gemini):
+**Los 10 casos que todavía fallan** (150 casos de `dev_set.json`, agente final + Gemini):
 
 | Casos | Categoría | Puntos |
 | :--- | :--- | :--- |
-| `dev_015`, `dev_026`, `dev_036`, `dev_065`, `dev_090` | extracción de operandos / fórmula | −10,0 |
-| `dev_040`, `dev_054`, `dev_103`, `dev_109` | abstención cautelosa (se abstain en casos resolubles) | −4,0 |
-| `dev_043` | signo invertido (resta al revés) | −2,0 |
-| `dev_091` | escala `thousand` vs `percent` (ruido conocido del dataset) | −2,0 |
+| `dev_026`, `dev_036`, `dev_065`, `dev_090` | extracción de operandos / fórmula | −8,0 |
+| `dev_040`, `dev_054`, `dev_103`, `dev_109` | abstención cautelosa (se abstienen en casos resolubles) | −4,0 |
+| `dev_091` | escala: el modelo hace la resta absoluta y el GT espera el porcentaje | −2,0 |
 | `dev_134` | respondió SOLVED en un caso sin respuesta | −1,0 |
 
-Con el techo del oráculo en **+131**, al agente final le quedan **15 puntos** por ganar.
+Con el techo del oráculo en **+134** (solo falla `dev_054`), al agente final le quedan **15 puntos**
+por ganar. Como el oráculo ya pasa 9 de estos 10 casos, **lo que falta es decisión del modelo**
+(prompt y evidencia), no de los controles de código.
 
 ### Fase final (cuando la cátedra la abra)
 
@@ -192,10 +213,12 @@ Con el techo del oráculo en **+131**, al agente final le quedan **15 puntos** p
 Checklist de la final:
 
 1. Levantar el servidor (`uvicorn src.server:app --port 8000`) **y** el túnel
-   (`python scripts/start_tunnel.py` en la PC, o Celda 6 en Colab).
-2. Verificar `<URL>/health` en el navegador → tiene que decir `"status": "ok"`.
-3. En **Mi Equipo**, elegir el track y **pegar la URL nueva** (el campo se vacía al cambiar de
-   track): el pre-vuelo confirma que la URL responde antes de consumir el intento.
+   (`ngrok http 8000` en la PC, o la Celda 6 del notebook en Colab).
+2. Verificar `<URL>/health` **desde la terminal** (con `httpx`/`curl`, no desde el navegador: con
+   ngrok el navegador muestra su página de aviso) → tiene que decir `"status": "ok"`.
+3. En **Mi Equipo**, elegir el track y **pegar la URL nueva**. Ojo: **la plataforma solo guarda la
+   URL cuando se lanza una corrida** → si la pegás y no corrés nada, al recargar la página vuelve la
+   URL vieja. El pre-vuelo confirma que la URL responde **antes** de consumir el intento.
 4. **No cerrar** la sesión de Colab ni apagar la PC hasta que terminen los 100 casos.
 5. Durante la corrida, vigilar los logs del servidor. Si el túnel se cae, la corrida queda
    `interrupted` **sin penalización** → renovar el túnel, pegar la URL nueva y **▶️ Reanudar**.
