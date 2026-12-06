@@ -121,6 +121,24 @@ devolver el JSON. `gemini-3.1-flash-lite` es el más estable para el track API.
 | `AUDITOR` | opcional | `1` enciende el auditor de la parte 1 (por defecto `0`: medido, no mejora) |
 | `LLM_TIMEOUT` | opcional | timeout de cada llamada al LLM en segundos (por defecto `40`). Un caso que pase los 90 s puntúa `0.0` (no `-1.5`): el agente nunca devuelve un esquema inválido |
 
+### Túneles: Cloudflare, ngrok y serveo
+
+La plataforma (servidor remoto) tiene que **alcanzar nuestro `/solve`** → hace falta una URL pública.
+Hay tres opciones y la primera se cae sola:
+
+| Opción | Cómo | Pros | Contras |
+| :--- | :--- | :--- | :--- |
+| **ngrok** (recomendada) | `ngrok config add-authtoken <TOKEN>` (una vez) y `ngrok http 8000` | URL estable, no la mata Cloudflare, no hay límite de creación | Hay que tener cuenta (gratis) |
+| Cloudflare *quick tunnel* | `python scripts/start_tunnel.py` (o la Celda 6 del notebook) | Gratis y sin cuenta | **Devuelve `HTTP 429`** si se crean muchos túneles, y **Cloudflare los mata solos** (nos pasó: el del PC murió y el de Colab no se pudo crear) |
+| serveo | `ssh -R 80:localhost:8000 serveo.net` | Sin cuenta ni instalación | A veces se cae |
+
+💡 Si abrís una URL de **ngrok** en el navegador vas a ver su página de aviso: **no es un error**, es
+ngrok pidiéndote que confirmes la visita. El Evaluador Remoto (que usa `httpx`) recibe el JSON
+perfecto, y por eso el pre-vuelo y los `POST /solve` funcionan.
+
+> El token de ngrok **nunca va al repo**: se guarda en `%LOCALAPPDATA%\ngrok\ngrok.yml` (fuera del
+> proyecto) con `ngrok config add-authtoken`.
+
 ### Plataforma de evaluación
 
 - **URL**: <http://35.254.103.29/> · **Código de invitación**: `UTN-AIENG-2026-DYT7`
@@ -192,10 +210,12 @@ Con el techo del oráculo en **+131**, al agente final le quedan **15 puntos** p
 Checklist de la final:
 
 1. Levantar el servidor (`uvicorn src.server:app --port 8000`) **y** el túnel
-   (`python scripts/start_tunnel.py` en la PC, o Celda 6 en Colab).
-2. Verificar `<URL>/health` en el navegador → tiene que decir `"status": "ok"`.
-3. En **Mi Equipo**, elegir el track y **pegar la URL nueva** (el campo se vacía al cambiar de
-   track): el pre-vuelo confirma que la URL responde antes de consumir el intento.
+   (`ngrok http 8000` en la PC, o la Celda 6 del notebook en Colab).
+2. Verificar `<URL>/health` **desde la terminal** (con `httpx`/`curl`, no desde el navegador: con
+   ngrok el navegador muestra su página de aviso) → tiene que decir `"status": "ok"`.
+3. En **Mi Equipo**, elegir el track y **pegar la URL nueva**. Ojo: **la plataforma solo guarda la
+   URL cuando se lanza una corrida** → si la pegás y no corrés nada, al recargar la página vuelve la
+   URL vieja. El pre-vuelo confirma que la URL responde **antes** de consumir el intento.
 4. **No cerrar** la sesión de Colab ni apagar la PC hasta que terminen los 100 casos.
 5. Durante la corrida, vigilar los logs del servidor. Si el túnel se cae, la corrida queda
    `interrupted` **sin penalización** → renovar el túnel, pegar la URL nueva y **▶️ Reanudar**.
