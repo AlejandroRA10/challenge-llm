@@ -11,7 +11,7 @@ Repositorio del equipo para el **Challenge integrador** de *Desarrollo de Aplica
 | Qwen 2.5 7B en Colab T4, 150 casos — v1 + reglas del prompt (29/11) | **+95 de 135** (115 correctas, 0 errores de formato, 0 tiempos agotados, 8,4–10,4 s por caso en dos corridas). Auditor: medido, no mejora (+90), queda apagado |
 | Qwen 2.5 7B en Colab T4, 150 casos — partes 1 + 2 mergeadas (30/11) | **+101 de 135** |
 | Qwen 2.5 7B en Colab T4, 150 casos — + control de forma de la fórmula | **+108 de 135** (119 correctas, 20 abstenciones —14 irresolubles + 6 prudentes—, 11 errores, 0 tiempos agotados, 8,8 s por caso) |
-| **API Gemini 3.1 Flash Lite (Colab + túnel), 150 casos — agente final** | **+116 de 135** (86%; 0 errores de formato, **0 anomalías de telemetría**; latencia avg 6,1 s · p50 3,0 s · p95 18,2 s · máx 34,3 s, **ningún caso >45 s**; tabla 96,7% · tabla+notas 88,8%) |
+| **API Gemini 3.1 Flash Lite (Colab + túnel), 150 casos — agente final** | **+120 de 135** (89%; 0 errores de formato, **0 anomalías de telemetría**; latencia avg 6,2 s · p50 1,8 s · p95 37,7 s · máx 47,1 s, 2 casos >45 s; tabla 98,4% · tabla+notas 89,9%) |
 | **Calibración ciega — track Colab Open-Weight (30 casos, 04/12)** | **+22.00 de 27** — **#1 del track** (23 ok, 6 abst, 1 error, 0 de esquema, 0 anomalías; 53.217 tokens, 8,3 s por caso) |
 | **Calibración ciega — track API Propietaria (30 casos, 04/12)** | **+22.00 de 27** — **#1 del track** (23 ok, 6 abst, 1 error, 0 de esquema, 0 anomalías; 53.217 tokens, 9,0 s por caso) |
 
@@ -23,6 +23,8 @@ Repositorio del equipo para el **Challenge integrador** de *Desarrollo de Aplica
 | `parte1-mejoras` | Control de forma de la fórmula según la pregunta (+101 → +108 con Qwen) | #3, mergeada en `main` |
 | `parte3-infra` | **Parte 3**: notebook de Colab con modo API, guía de la plataforma y resultados | #4 y #8, mergeadas en `main` |
 | `fix-telemetria` | La llamada al LLM se cuenta aunque falle (anomalías de telemetría de la calibración #3) | #5, mergeada en `main` |
+| `parte2-techo` | **Parte 2**: año por saldo inicial, filas con la misma fecha y escala de razón × 100 → oráculo +131 → **+134** | #12, mergeada en `main` |
+| `parte1-casos-gemini` | **Parte 1**: total de la misma columna (`dev_015`) y promedio de gastos positivo (`dev_043`) | #11, mergeada en `main` |
 
 ### Qué hizo cada uno
 
@@ -182,17 +184,18 @@ Quedan **9 de 10** calibraciones por track: gastarlas solo cuando haya un cambio
 | 0 anomalías de telemetría (fix de la parte 1 aplicado) ✅ | — | — |
 | 0 casos >45 s (p95 33 s) ✅ | — | — |
 
-**Los 12 casos que todavía fallan** (150 casos de `dev_set.json`, agente final + Gemini):
+**Los 10 casos que todavía fallan** (150 casos de `dev_set.json`, agente final + Gemini):
 
 | Casos | Categoría | Puntos |
 | :--- | :--- | :--- |
-| `dev_015`, `dev_026`, `dev_036`, `dev_065`, `dev_090` | extracción de operandos / fórmula | −10,0 |
-| `dev_040`, `dev_054`, `dev_103`, `dev_109` | abstención cautelosa (se abstain en casos resolubles) | −4,0 |
-| `dev_043` | signo invertido (resta al revés) | −2,0 |
-| `dev_091` | escala `thousand` vs `percent` (ruido conocido del dataset) | −2,0 |
+| `dev_026`, `dev_036`, `dev_065`, `dev_090` | extracción de operandos / fórmula | −8,0 |
+| `dev_040`, `dev_054`, `dev_103`, `dev_109` | abstención cautelosa (se abstienen en casos resolubles) | −4,0 |
+| `dev_091` | escala: el modelo hace la resta absoluta y el GT espera el porcentaje | −2,0 |
 | `dev_134` | respondió SOLVED en un caso sin respuesta | −1,0 |
 
-Con el techo del oráculo en **+131**, al agente final le quedan **15 puntos** por ganar.
+Con el techo del oráculo en **+134** (solo falla `dev_054`), al agente final le quedan **15 puntos**
+por ganar. Como el oráculo ya pasa 9 de estos 10 casos, **lo que falta es decisión del modelo**
+(prompt y evidencia), no de los controles de código.
 
 ### Fase final (cuando la cátedra la abra)
 
