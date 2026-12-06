@@ -12,8 +12,8 @@ Repositorio del equipo para el **Challenge integrador** de *Desarrollo de Aplica
 | Qwen 2.5 7B en Colab T4, 150 casos — partes 1 + 2 mergeadas (30/11) | **+101 de 135** |
 | Qwen 2.5 7B en Colab T4, 150 casos — + control de forma de la fórmula | **+108 de 135** (119 correctas, 20 abstenciones —14 irresolubles + 6 prudentes—, 11 errores, 0 tiempos agotados, 8,8 s por caso) |
 | **API Gemini 3.1 Flash Lite (Colab + túnel), 150 casos — agente final** | **+120 de 135** (89%; 0 errores de formato, **0 anomalías de telemetría**; latencia avg 6,2 s · p50 1,8 s · p95 37,7 s · máx 47,1 s, 2 casos >45 s; tabla 98,4% · tabla+notas 89,9%) |
-| **Calibración ciega — track Colab Open-Weight (30 casos, 04/12)** | **+22.00 de 27** — **#1 del track** (23 ok, 6 abst, 1 error, 0 de esquema, 0 anomalías; 53.217 tokens, 8,3 s por caso) |
-| **Calibración ciega — track API Propietaria (30 casos, 04/12)** | **+22.00 de 27** — **#1 del track** (23 ok, 6 abst, 1 error, 0 de esquema, 0 anomalías; 53.217 tokens, 9,0 s por caso) |
+| **Calibración ciega — track Colab Open-Weight (30 casos, 06/12)** | **+22.00 de 27** — **#1 del track** (23 ok, 6 abst, 1 error, 0 de esquema, 0 anomalías; 53.217 tokens, 4,6 s por caso) |
+| **Calibración ciega — track API Propietaria (30 casos, 06/12)** | **+22.00 de 27** — **#1 del track** (23 ok, 6 abst, 1 error, 0 de esquema, 0 anomalías; 53.217 tokens, 4,6 s por caso) |
 
 ### Ramas del equipo
 
@@ -152,11 +152,12 @@ perfecto, y por eso el pre-vuelo y los `POST /solve` funcionan.
 | Corrida | Track | Puntaje | Tokens | Latencia |
 | :--- | :--- | :--- | :--- | :--- |
 | #3 (30/11) | Colab Open-Weight | +20.00 / +27 | 49.862 | 11,1 s por caso |
-| #8 (04/12) | API Propietaria (Cloud) | **+22.00 / +27** — **#1** | 53.217 | 9,0 s por caso |
-| #9 (04/12) | Colab Open-Weight | **+22.00 / +27** — **#1** | 53.217 | 8,3 s por caso |
+| #10 (06/12) | API Propietaria (Cloud) | **+22.00 / +27** — **#1** | 53.217 | 4,6 s por caso |
+| #11 (06/12) | Colab Open-Weight | **+22.00 / +27** — **#1** | 53.217 | 4,6 s por caso |
 
 **Dónde estamos**: **#1 en los dos tracks** (Grupo 2 en Open-Weight: +20,00 · Grupo 3 en Cloud: +20,00).
-Quedan **9 de 10** calibraciones por track: gastarlas solo cuando haya un cambio real medido.
+Quedan **8 de 10** calibraciones en API Proprietaria y **7 de 10** en Colab Open-Weight: gastarlas solo
+cuando haya un cambio real medido.
 
 > Las dos calibraciones dieron **exactamente +22,00 con los mismos 23 ok / 6 abst / 1 error y los
 > mismos 53.217 tokens**: la plataforma usa **los mismos 30 casos ciegos** en los dos tracks y, con
