@@ -30,6 +30,7 @@ try:
         inspect_table,
         missing_question_years,
         parse_number,
+        refine_scale_from_expression,
         review_answer,
         safe_calculate,
         search_notes,
@@ -44,6 +45,7 @@ except ImportError:  # ejecución como script dentro de src/
         inspect_table,
         missing_question_years,
         parse_number,
+        refine_scale_from_expression,
         review_answer,
         safe_calculate,
         search_notes,
@@ -446,6 +448,7 @@ def solve(case: CaseInput) -> CaseOutput:
     scale = scale_hint
     if scale != "percent" and _operands_are_percent_cells(expression, case):
         scale = "percent"
+    scale = refine_scale_from_expression(scale, expression)  # Parte 2: razón × 100 -> percent
 
     return CaseOutput.model_validate({
         "case_id": case.case_id,
