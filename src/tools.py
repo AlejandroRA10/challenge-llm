@@ -11,8 +11,10 @@ regla de abstención por años faltantes:
   - verify_operands_grounded_in_evidence  -> chequea que cada número de la fórmula exista en la evidencia
   - missing_question_years                -> años que pide la pregunta y no aparecen en la tabla
   - review_answer                         -> controles de la fórmula del modelo (Parte 2): columna del
-                                             año pedido, filas enumeradas en la pregunta y agregados
-                                             respondidos con un solo número
+                                             año pedido, filas enumeradas en la pregunta, agregados
+                                             respondidos con un solo número y filas repetidas con la
+                                             misma fecha
+  - refine_scale_from_expression          -> escala percent si la fórmula es una razón × 100
 
 Ninguna llama al LLM: son código puro, rápido y reproducible.
 """
@@ -353,8 +355,20 @@ def missing_question_years(question: str, table: list[list[str]]) -> list[str]:
     """Años de la pregunta ausentes en toda la tabla. En dev_set.json detecta 13 de los 15 casos
     ABSTAIN (columna del año amputada) con 2 falsos positivos sobre 135 casos resolubles."""
     q_years = set(_YEAR_RE.findall(question or ""))
-    table_years = set(_YEAR_RE.findall(" ".join(" ".join(map(str, r)) for r in table)))
-    return sorted(q_years - table_years)
+    table_text = " ".join(" ".join(map(str, r)) for r in table)
+    table_years = set(_YEAR_RE.findall(table_text))
+    missing = q_years - table_years
+    # Parte 2 (dev_109): "end of period" del año Y = saldo inicial del año Y+1. Si la pregunta pide
+    # el saldo FINAL y la tabla tiene una columna de saldo inicial de Y+1 ("Beginning of Period
+    # (1/1/19)", "January 1, 2019"), el año Y sí está en la tabla.
+    if missing and re.search(r"\bend of (?:the )?(?:period|year)\b|\bending balance\b|\bclosing balance\b",
+                             question or "", re.I):
+        for y in sorted(missing):
+            nxt = str(int(y) + 1)
+            opening = re.search(rf"\b1/1/(?:{nxt}|{nxt[2:]})\b|january 1,? {nxt}", table_text, re.I)
+            if nxt in table_years and opening and re.search(r"\bbeginning\b|\bopening\b", table_text, re.I):
+                missing.discard(y)
+    return sorted(missing)
 
 
 # --------------------------------------------------------------------------------------------
@@ -480,10 +494,52 @@ def check_single_number_aggregate(question: str, expression: str) -> list[str]:
     return []
 
 
+_DATE_LABEL = re.compile(
+    r"^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*[-/ ]?\s*(?:19|20)?\d\d$", re.I)
+
+
+def check_repeated_date_rows(question: str, expression: str, table: list[list[str]]) -> list[str]:
+    """Si la tabla tiene varias filas con la MISMA fecha como rótulo ('Jun-2018' dos veces: dos emisiones
+    de la misma fecha) y la pregunta nombra esa fecha, hay que usar todas esas filas (sumarlas), no una
+    sola. Ataca dev_040 y dev_088. Solo rótulos que son fechas: con rótulos comunes ('Other', 'Total')
+    la versión general marcaba 8 fórmulas correctas."""
+    if not table:
+        return []
+    hc = _header_count(table)
+    nums = {abs(float(n)) for n in re.findall(r"\d+(?:\.\d+)?", clean_expression(expression))}
+    q = re.sub(r"\s+", "", (question or "").lower())
+    groups: dict[str, list[set[float]]] = {}
+    for r in table[hc:]:
+        label = str(r[0]).strip()
+        vals = {abs(v) for c in r[1:] if (v := parse_number(c)) is not None and not _is_year_like(str(c))}
+        if label and vals and _DATE_LABEL.match(label):
+            groups.setdefault(label, []).append(vals)
+    problems: list[str] = []
+    for label, vals_list in groups.items():
+        if len(vals_list) < 2 or re.sub(r"\s+", "", label.lower()) not in q:
+            continue
+        used = [bool(v & nums) for v in vals_list]
+        if any(used) and not all(used):
+            problems.append(f"the table has {len(vals_list)} rows labeled '{label}': the question about '{label}' "
+                            "must use all of them (add them up), not only one")
+    return problems
+
+
+def refine_scale_from_expression(scale: str | None, expression: str) -> str | None:
+    """Si la fórmula es una razón multiplicada por 100 ((a - b) / b * 100, a / b * 100), el resultado
+    está en porcentaje aunque la pregunta no diga 'percent' (dev_091). En dev_set.json las 46 fórmulas
+    correctas con esa forma tienen escala percent."""
+    expr = clean_expression(expression)
+    if scale != "percent" and re.search(r"/.*\*\s*100(?:\.0+)?\s*\)?\s*$|^\(?\s*100(?:\.0+)?\s*\*.*/", expr):
+        return "percent"
+    return scale
+
+
 def review_answer(question: str, expression: str, table: list[list[str]],
                   paragraphs: Iterable[Any]) -> list[str]:
     """Todos los controles de la Parte 2. Lista vacía = la fórmula pasa."""
     paragraphs = list(paragraphs)
     return (check_year_columns(question, expression, table, paragraphs)
             + check_listed_rows(question, expression, table)
-            + check_single_number_aggregate(question, expression))
+            + check_single_number_aggregate(question, expression)
+            + check_repeated_date_rows(question, expression, table))

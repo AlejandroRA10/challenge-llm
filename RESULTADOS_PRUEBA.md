@@ -143,3 +143,29 @@ En la calibración #3 salieron 2 casos con "anomalía de telemetría": si la lla
 `_Run.ask` no la contaba y el caso salía con `usage = {0, 0, llm_calls: 0}`. Ahora la llamada se cuenta siempre y,
 si falla, se suman los `prompt_tokens` estimados (~4 caracteres por token) con un paso `llm_error` en la traza.
 Timeout simulado: antes 0 llamadas y 0 tokens; ahora 1 llamada y 1.232 tokens, sin anomalía (PR #5).
+
+# Parte 2 — techo del oráculo +131 → +134 (06/12/2026)
+
+Los 3 casos que se perdían **aunque el modelo acertara** (oráculo) más dos errores reales de Qwen.
+
+| Prueba | Antes | Ahora |
+| :--- | :--- | :--- |
+| Oráculo (`test_offline.py`) | +131 | **+134** |
+| `--naive` (inventa en los 15 sin respuesta) | +131 | **+134** (los 15 siguen frenados) |
+| Qwen repetido (`--replay resultados/casos150_b8303c1.csv`) | +105 | **+107** (piso) |
+
+| Cambio | Caso | Antes → ahora | Marca fórmulas correctas |
+| :--- | :--- | :--- | :--- |
+| `missing_question_years`: si la pregunta pide el saldo **final** ("end of period") del año Y y la tabla tiene la columna de saldo **inicial** de Y+1 ("Beginning of Period (1/1/19)"), el año Y está en la tabla | dev_109 | abstención → el modelo puede responder (oráculo +1) | — (los 13 casos sin respuesta que detecta la regla siguen detectados) |
+| `refine_scale_from_expression`: fórmula con forma de razón × 100 → escala `percent` | dev_091 | −1 → +1 con el oráculo | 0: las 46 fórmulas correctas con esa forma son `percent` |
+| `check_repeated_date_rows`: varias filas con la misma fecha como rótulo ("Jun-2018" dos veces) y la pregunta nombra esa fecha → hay que usar todas | dev_040, dev_088 | −1 → 0 con Qwen repetido (con el modelo real, el reintento puede dar +1) | 0 (la versión con cualquier rótulo marcaba 8) |
+
+**Descartado:** dejar de abstenerse cuando el año faltante aparece en las notas (sugerencia para dev_054/dev_109).
+De los 13 casos sin respuesta que detecta la regla, **7 mencionan el año en las notas**: se arriesgaban 7 × −1 para
+ganar 2. dev_054 queda como abstención (0): su fórmula usa un dato de las notas (97,2 = amortización del año) para
+reconstruir 2017 a partir de 2018, y no hay una regla general que lo distinga de los casos sin respuesta.
+
+**Con el modelo real**, dev_091 probablemente siga en −1: la pregunta dice "change" y el GT calcula una variación
+**porcentual**, así que el modelo escribe una resta (lo correcto en los demás casos). Es ruido del dataset.
+
+**Tokens:** solo agrega un reintento en los casos que marca el control nuevo (2 de 150 con Qwen); el resto no cambia.

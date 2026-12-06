@@ -6,7 +6,7 @@ Repositorio del equipo para el **Challenge integrador** de *Desarrollo de Aplica
 
 | Prueba | Puntaje |
 | --- | --- |
-| Sin modelo (oráculo), 150 casos | **+131 de 135** (era +129; el techo subió con los controles de la parte 2) |
+| Sin modelo (oráculo), 150 casos | **+134 de 135** (era +129; +131 con la parte 2 y +134 con el ajuste del 06/12: año por saldo inicial, filas con la misma fecha y escala de razón × 100) |
 | Qwen 2.5 7B en Colab T4, 150 casos — agente v1 (23/11) | +82 de 135 (108 correctas, ~7,5 s por caso) |
 | Qwen 2.5 7B en Colab T4, 150 casos — v1 + reglas del prompt (29/11) | **+95 de 135** (115 correctas, 0 errores de formato, 0 tiempos agotados, 8,4–10,4 s por caso en dos corridas). Auditor: medido, no mejora (+90), queda apagado |
 | Qwen 2.5 7B en Colab T4, 150 casos — partes 1 + 2 mergeadas (30/11) | **+101 de 135** |
@@ -29,7 +29,7 @@ Repositorio del equipo para el **Challenge integrador** de *Desarrollo de Aplica
 | Integrante | Parte | Qué aportó (según commits y PRs) |
 | --- | --- | --- |
 | **Carolina Bravo** | Base del agente + Parte 1 — prompt, auditor y controles de forma | **Base del equipo:** Starter Kit integrado y agente v1 completo (herramientas de `src/tools.py`, flujo de `src/agent.py`, conexión con el modelo en `src/llm.py`, servidor y `scripts/test_offline.py`): +82 con Qwen, +129 sin modelo. **Parte 1:** reglas del prompt (+82 → +95 con Qwen, 2 corridas), auditor LLM-as-judge medido (+76 original, +90 arreglado: queda apagado), análisis de los 150 casos, `formula_shape_problems` en `src/agent.py` (+101 → +108, PR #3) y conteo de la llamada al LLM aunque falle (anomalías de telemetría de la calibración #3, PR #5) |
-| **Alejandro Ruiz** | Parte 2 — controles de código | `review_answer` en `src/tools.py` (columna del año, filas enumeradas, agregados con un solo número, escala en millones): +95 → +101 con Qwen, oráculo +129 → +131 (PR #2) |
+| **Alejandro Ruiz** | Parte 2 — controles de código | `review_answer` en `src/tools.py` (columna del año, filas enumeradas, agregados con un solo número, escala miles vs. millones): +95 → +101 con Qwen, oráculo +129 → +131 (PR #2). Ajuste del 06/12: oráculo +131 → +134, Qwen repetido +105 → +107; modo `--replay` de `test_offline.py` para medir sin GPU |
 | **Sol Parada** | Parte 3 — Colab y plataforma | Registro del equipo en la plataforma (`Grupo 1 - UTN FRSR`, `grupo-1-utn-frsr-deae`) y calibraciones en **los dos tracks**: **+22,00 / +27 en Colab Open-Weight y +22,00 / +27 en API Propietaria, #1 en ambos**. Notebook `Challenge_Parte3_Colab_Plataforma.ipynb` con modo API (Gemini por Colab Secrets, sin GPU T4), comparación de 8 modelos Gemini (`gemini-3.1-flash-lite` = +116 / 135 en los 150 casos), diagnóstico de la anomalía de telemetría (PR #4), instalación del túnel en el PC como plan B y documentación completa de la plataforma en el README |
 
 Detalle de los errores y mejoras propuestas: [`RESULTADOS_PRUEBA.md`](RESULTADOS_PRUEBA.md). Cómo está armado y cómo correrlo: [`EQUIPO.md`](EQUIPO.md).
@@ -50,7 +50,7 @@ No se modifican `src/schemas.py`, `src/evaluator.py` ni `data/dev_set.json`.
 ## Reglas para trabajar en equipo
 
 1. Cada integrante trabaja en **su rama** y toca **sus archivos**.
-2. Antes de unir una rama a `main`: `python scripts/test_offline.py` tiene que seguir dando **+131**
+2. Antes de unir una rama a `main`: `python scripts/test_offline.py` tiene que seguir dando **+134**
    (el piso era +129 hasta que la parte 2 mergeó los controles de `src/tools.py`).
 3. Nunca subir `.env` ni claves de API.
 
@@ -209,7 +209,7 @@ Checklist de la final:
 ### Verificación antes de subir cambios
 
 ```bash
-python scripts/test_offline.py     # debe dar +131 (oráculo: todo lo que no es el modelo)
+python scripts/test_offline.py     # debe dar +134 (oráculo: todo lo que no es el modelo)
 
 # Medir cambios de src/ SIN GPU y SIN gastar cuota de API: reproduce las fórmulas
 # reales de una corrida y las pasa por los controles actuales.
