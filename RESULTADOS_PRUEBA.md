@@ -144,6 +144,24 @@ En la calibración #3 salieron 2 casos con "anomalía de telemetría": si la lla
 si falla, se suman los `prompt_tokens` estimados (~4 caracteres por token) con un paso `llm_error` en la traza.
 Timeout simulado: antes 0 llamadas y 0 tokens; ahora 1 llamada y 1.232 tokens, sin anomalía (PR #5).
 
+parte1-casos-gemini
+# Parte 1 — casos que dejó Gemini (05/12/2026)
+
+Sobre los 6 casos que marcó Sol en la corrida con Gemini 3.1 Flash Lite (+116):
+
+| Caso | Qué se hizo | Por qué |
+| --- | --- | --- |
+| dev_015 | Control nuevo (`_total_column_problems`): en "X as a percentage of the total…", el total sale de la **misma columna** que la parte; si no, un reintento indicando el total correcto | Gemini dividió 650 por el total general (7478) en vez del total de su columna "Less Than 1 Year" (3423) |
+| dev_043 | `positive_average_of_costs`: el promedio de una fila de gastos/costos cuyos valores están todos entre paréntesis se informa positivo | El dataset toma el gasto en valor absoluto; el modelo aplicó bien la convención contable y daba −153.391 |
+| dev_065 | Sin cambio de código: falta el número de acciones en la fórmula. Lo que lo caza es el auditor (`AUDITOR=1`); hay que medirlo con Gemini | Con Qwen 7B el auditor bajaba el puntaje; con un modelo más fuerte puede cambiar |
+| dev_026 | Sin cambio | El GT usa la fila "Other" de los **activos** diferidos (16 − 29), pero la pregunta pide "Other deferred tax **liabilities**" (10 − 14, lo que respondió el modelo). Forzarlo sería ajustarse a un error del dataset |
+| dev_036 | Sin cambio | Los valores (4.3 y 19.6) están en las notas, no en la tabla; no hay una regla general que no rompa otros casos |
+| dev_134 | Sin cambio | Al dataset le falta la fila "Liabilities"; los números que usa el modelo sí están en la tabla |
+
+Verificación: test offline **+131** (ninguna de las 135 fórmulas correctas queda marcada o reescrita) y replay de las
+corridas reales de Qwen sin cambios (b8303c1: +105, df9e572: +108). Con Gemini falta medirlo: se espera que dev_043
+pase a correcto (+2) y dev_015 dependa del reintento (+2 si lo corrige, +1 si se abstiene).
+
 # Parte 2 — techo del oráculo +131 → +134 (06/12/2026)
 
 Los 3 casos que se perdían **aunque el modelo acertara** (oráculo) más dos errores reales de Qwen.
@@ -169,3 +187,4 @@ reconstruir 2017 a partir de 2018, y no hay una regla general que lo distinga de
 **porcentual**, así que el modelo escribe una resta (lo correcto en los demás casos). Es ruido del dataset.
 
 **Tokens:** solo agrega un reintento en los casos que marca el control nuevo (2 de 150 con Qwen); el resto no cambia.
+main
