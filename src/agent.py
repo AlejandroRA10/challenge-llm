@@ -340,7 +340,79 @@ def formula_shape_problems(question: str, expression: str, table: list[list[str]
         if y1 and y2 and y1 < y2:
             problems.append(f"the subtraction is inverted: {m.group(1)} is from {y1} and {m.group(2)} is from {y2}; "
                             "a change between years is later - earlier")
+    problems += _total_column_problems(q, expr, table)
     return problems
+
+
+def _cells_with_value(value: float, table: list[list[str]]) -> list[tuple[int, int]]:
+    out = []
+    for i, row in enumerate(table):
+        for j, cell in enumerate(row[1:], start=1):
+            pv = parse_number(cell)
+            if pv is not None and abs(pv - value) < 1e-9:
+                out.append((i, j))
+    return out
+
+
+def _total_column_problems(question: str, expr: str, table: list[list[str]]) -> list[str]:
+    """'X as a percentage of the total ...' (dev_015): el total va de la MISMA columna que la parte.
+    Si la parte sale de una columna y el divisor es la fila Total de otra columna, se pide el total
+    de la columna de la parte."""
+    if not re.search(r"\bpercentage of (the )?total\b", question, re.I):
+        return []
+    m = re.fullmatch(r"\(*\s*(-?\d+(?:\.\d+)?)\s*/\s*(-?\d+(?:\.\d+)?)\s*\)*\s*\*\s*100", expr)
+    if not m:
+        return []
+    part_cells = _cells_with_value(float(m.group(1)), table)
+    total_cells = [(i, j) for i, j in _cells_with_value(float(m.group(2)), table)
+                   if str(table[i][0]).strip().lower().startswith("total")]
+    if not part_cells or not total_cells or len(total_cells) != 1:
+        return []
+    ti, tj = total_cells[0]
+    part_cols = {j for _, j in part_cells}
+    if len(part_cols) > 1:
+        # La parte aparece en varias columnas (p. ej. "Less than 1 year" y "Total"): se queda con la
+        # columna cuyo encabezado nombra la pregunta.
+        q_words = set(re.findall(r"[a-z0-9]+", question.lower().replace(" one ", " 1 ")))
+        def score(j: int) -> int:
+            head = " ".join(str(table[k][j]) for k in range(min(i for i, _ in part_cells)) if j < len(table[k]))
+            return len({w for w in re.findall(r"[a-z0-9]+", head.lower()) if len(w) > 2 or w.isdigit()} & q_words)
+        scores = {j: score(j) for j in part_cols}
+        best = max(scores.values())
+        winners = [j for j, s in scores.items() if s == best]
+        if best == 0 or len(winners) != 1:
+            return []
+        part_cols = set(winners)
+    if tj in part_cols:
+        return []
+    same = [table[ti][j] for j in sorted(part_cols) if j < len(table[ti]) and parse_number(table[ti][j]) is not None]
+    if len(same) != 1:
+        return []
+    return [f"the total must come from the same column as the part ({m.group(1)}): use {parse_number(same[0]):g}, "
+            f"not {m.group(2)}"]
+
+
+_COST_ROW = re.compile(r"\b(expenses?|costs?|amorti[sz]ation|depreciation)\b", re.I)
+
+
+def positive_average_of_costs(question: str, expr: str, table: list[list[str]]) -> str | None:
+    """'average ... expenses' (dev_043): si todos los operandos son celdas entre paréntesis de una
+    fila de gastos/costos, el promedio se informa positivo (como lo pide el dataset)."""
+    if not re.search(r"\b(average|mean)\b", question, re.I) or not _COST_ROW.search(question):
+        return None
+    nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", expr)]
+    signed = re.findall(r"-\s*\(?\s*\d", expr)
+    if len(nums) < 3 or len(signed) < len(nums) - 1:   # n operandos negativos + el divisor
+        return None
+    rows = set()
+    for v in nums[:-1]:
+        cells = [(i, j) for i, j in _cells_with_value(-v, table) if str(table[i][j]).strip().startswith("(")]
+        if not cells:
+            return None
+        rows |= {i for i, _ in cells}
+    if len(rows) != 1 or not _COST_ROW.search(str(table[rows.pop()][0])):
+        return None
+    return f"-({expr})"
 
 
 def solve(case: CaseInput) -> CaseOutput:
@@ -435,6 +507,10 @@ def solve(case: CaseInput) -> CaseOutput:
         return _abstain(case, run, f"la fórmula no pasa los controles de código: {'; '.join(problems)}"[:900])
 
     # 4. Cálculo determinista -----------------------------------------------------------------
+    positive = positive_average_of_costs(case.question, clean_expression(expression), case.table)
+    if positive:
+        run.step("positive_average_of_costs", {"expression": expression}, positive)
+        expression = positive
     try:
         value = safe_calculate(expression)
     except ValueError as exc:
